@@ -1,8 +1,10 @@
 # Robot Sim Lab (`robot-sim-lab`)
 
-基于 **MuJoCo + Python** 的开源机器人物理仿真实验室，面向机械臂运动学与动力学控制、视觉抓取（Grasping）、人形机器人控制以及强化学习（RL）实验。
+基于 **MuJoCo + Python** 的开源机器人物理仿真实验室，面向机械臂运动学与动力学控制、真实工业协作机械臂建模（JAKA Zu 5）、视觉抓取（Grasping）以及强化学习（RL）实验。
 
-An open-source robotics simulation playground powered by **MuJoCo** and **Python**, focusing on collaborative robot arm kinematics/control, grasping, humanoid locomotion/manipulation, and reinforcement learning.
+An open-source robotics simulation playground powered by **MuJoCo** and **Python**, featuring industrial collaborative robot arm models (**JAKA Zu 5**), 6-DOF pose inverse kinematics, grasping, and reinforcement learning.
+
+![JAKA Zu 5 MuJoCo Simulation](docs/jaka_zu5_preview.png)
 
 ---
 
@@ -11,16 +13,22 @@ An open-source robotics simulation playground powered by **MuJoCo** and **Python
 ```text
 robot-sim-lab/
 ├── models/
-│   └── six_dof_arm.xml           # 6-DOF 桌面协作机械臂 + 实验台 + 抓取物块 MJCF 场景
+│   ├── jaka_zu5/                 # 节卡 JAKA Zu 5 真实 6 轴协作机械臂原生 MJCF 模型
+│   │   ├── jaka_zu5.xml          # 独立机械臂模型（基座位于世界原点，含真实惯量与 STL 网格）
+│   │   ├── scene.xml             # JAKA Zu 5 实验室桌面工作台 + 待抓取物块 + 多相机场景
+│   │   └── meshes/               # 官方 link0.STL ~ Link6.STL 三维连杆网格
+│   └── six_dof_arm.xml           # 轻量级几何原语 6-DOF 教学机械臂场景
 ├── src/
 │   └── robot_sim_lab/
-│       ├── __init__.py
-│       ├── controllers.py        # 阻尼最小二乘（Damped Least Squares）雅可比逆运动学控制器
-│       └── env.py                # MuJoCo 6-DOF 机械臂仿真环境封装（支持重力补偿与离屏渲染）
+│       ├── controllers.py        # 3D 位置与 6-DOF 完整位姿（位置 + SO(3) 姿态）阻尼最小二乘 IK
+│       ├── env.py                # 通用 6-DOF 机械臂 MuJoCo 物理仿真环境封装
+│       └── jaka_zu5.py           # JAKA Zu 5 专用仿真环境 JakaZu5Env 与垂直向下法兰姿态工具
 ├── examples/
-│   └── ik_trajectory_demo.py     # 多航点三维空间闭环逆运动学轨迹跟踪示例
+│   ├── jaka_zu5_pose_demo.py     # JAKA Zu 5 保持末端垂直向下的三维圆周轨迹与预抓取悬停示例
+│   └── ik_trajectory_demo.py     # 基础多航点三维位置闭环逆运动学跟踪示例
 ├── tests/
-│   └── test_arm_sim.py           # 模型加载与闭环 IK 收敛精度单元测试
+│   ├── test_jaka_zu5.py          # JAKA Zu 5 模型编译、零自碰撞与 6-DOF 位姿 IK 精度测试
+│   └── test_arm_sim.py           # 通用仿真环境单元测试
 ├── pyproject.toml
 └── LICENSE                       # MIT License
 ```
@@ -39,15 +47,23 @@ source .venv/bin/activate
 pip install -e ".[dev,viz]"
 ```
 
-### 2. 运行闭环逆运动学（IK）轨迹跟踪示例 | Run IK Demo
+### 2. 运行 JAKA Zu 5 真实机械臂 6-DOF 位姿轨迹仿真 | JAKA Zu 5 Demo
+
+```bash
+python3 examples/jaka_zu5_pose_demo.py --save-plot outputs/jaka_zu5_tracking.png
+```
+
+该示例加载 **JAKA Zu 5** 原生 MJCF 场景（`models/jaka_zu5/scene.xml`），在保持末端法兰严格垂直向下（6-DOF 位置 + 姿态同步闭环）的约束下，完成工作台上方半径 120 mm 的三维连续圆周运动并精准悬停至待抓取物块正上方。
+
+（在无显示器服务器上如需导出离屏 3D 渲染快照，可运行：`MUJOCO_GL=egl python3 examples/jaka_zu5_pose_demo.py --save-snapshot outputs/jaka_zu5_render.png`）
+
+### 3. 运行轻量教学机械臂航点跟踪示例 | Basic Arm Demo
 
 ```bash
 python3 examples/ik_trajectory_demo.py --save-plot outputs/ik_tracking.png
 ```
 
-该示例会加载 6 自由度桌面机械臂模型（`models/six_dof_arm.xml`），在三维工作空间内依次跟踪 4 个目标航点，输出每个航点的末端定位误差（毫米级），并可选保存 XYZ 三轴轨迹跟踪曲线图。
-
-### 3. 运行单元测试 | Run Tests
+### 4. 运行全部单元测试 | Run Tests
 
 ```bash
 pytest -v
@@ -57,14 +73,14 @@ pytest -v
 
 ## 路线图 | Roadmap
 
-- [x] **6-DOF 桌面机械臂基础仿真环境**：MJCF 建模、重力补偿与阻尼最小二乘闭环 IK 控制
-- [ ] **夹爪抓取与接触动力学仿真**：平行二指夹爪开合控制与物块抓取任务（Pick & Place）
-- [ ] **腕部相机与深度视觉仿真**：基于 `wrist_cam` 的 RGB-D 相机标定与抓取位姿估计闭环
-- [ ] **Gymnasium 强化学习环境封装**：标准化 `reset/step` 接口，支持 PPO / SAC 策略训练
-- [ ] **真实机械臂模型扩展**：对接 JAKA 协作机械臂与 Unitree 人形机器人 URDF/MJCF 模型
+- [x] **6-DOF 通用机械臂基础仿真环境**：MJCF 建模、重力补偿与阻尼最小二乘闭环 IK 控制
+- [x] **接入真实 JAKA Zu 5 协作机械臂模型**：官方 URDF/STL 转原生 MJCF + 6-DOF 完整位姿（位置+姿态）闭环控制
+- [ ] **二指平行夹爪集成与物块抓取（Pick & Place）**：在 JAKA Zu 5 末端法兰挂载夹爪（如 Robotiq 2F-85 / DH- Robotics）实现完整抓取闭环
+- [ ] **腕部相机与深度视觉仿真**：基于 `wrist_cam` 的 RGB-D 相机标定与抓取位姿估计
+- [ ] **接入 Unitree G1 人形机器人与 Gymnasium RL 环境**：支持全身姿态控制与强化学习策略训练
 
 ---
 
 ## 开源协议 | License
 
-本项目采用 [MIT License](LICENSE) 开源许可证。
+本项目代码采用 [MIT License](LICENSE) 开源许可证；`models/jaka_zu5/` 中的机械臂网格与连杆参数致谢说明见 [`models/jaka_zu5/README.md`](models/jaka_zu5/README.md)。

@@ -1,0 +1,53 @@
+<mujoco model="jaka_zu5_scene">
+  <include file="jaka_zu5.xml"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.32 0.32 0.35" specular="0.15 0.15 0.15"/>
+    <rgba haze="0.15 0.24 0.34 1"/>
+    <global azimuth="135" elevation="-22" offwidth="1280" offheight="960"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.32 0.50 0.70" rgb2="0.08 0.12 0.18" width="512" height="3072"/>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.18 0.22 0.28" rgb2="0.24 0.29 0.36" width="512" height="512"/>
+    <material name="grid_mat" texture="grid_tex" texrepeat="6 6" texuniform="true" reflectance="0.12"/>
+    <material name="pedestal_mat" rgba="0.20 0.23 0.27 1" specular="0.3" shininess="0.4"/>
+    <material name="worktable_mat" rgba="0.86 0.84 0.80 1" specular="0.2" shininess="0.3"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.6 -0.6 1.8" dir="-0.25 0.25 -1" directional="true" diffuse="0.85 0.85 0.85"/>
+    <light pos="-0.4 0.6 1.5" dir="0.2 -0.3 -1" directional="true" diffuse="0.35 0.38 0.42"/>
+
+    <!-- Floor at z = -0.75 so robot base link0 sits at world origin (0, 0, 0) -->
+    <geom name="floor" type="plane" pos="0 0 -0.75" size="3.0 3.0 0.05" material="grid_mat"/>
+
+    <!-- Robot mounting pedestal supporting link0 at z = 0 -->
+    <body name="pedestal" pos="0 0 -0.375">
+      <geom name="pedestal_column" type="cylinder" size="0.11 0.375" material="pedestal_mat" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Experiment worktable in front of JAKA Zu 5 (top surface at z = 0.0) -->
+    <body name="worktable" pos="0.58 0 -0.025">
+      <geom name="table_top" type="box" size="0.34 0.50 0.025" material="worktable_mat"/>
+      <geom name="leg_1" type="cylinder" size="0.028 0.35" pos="0.29 0.44 -0.375" material="pedestal_mat"/>
+      <geom name="leg_2" type="cylinder" size="0.028 0.35" pos="0.29 -0.44 -0.375" material="pedestal_mat"/>
+      <geom name="leg_3" type="cylinder" size="0.028 0.35" pos="-0.29 0.44 -0.375" material="pedestal_mat"/>
+      <geom name="leg_4" type="cylinder" size="0.028 0.35" pos="-0.29 -0.44 -0.375" material="pedestal_mat"/>
+    </body>
+
+    <!-- Visual target marker (mocap) -->
+    <body name="target_marker" mocap="true" pos="0.58 0.10 0.35">
+      <geom name="target_sphere" type="sphere" size="0.020" rgba="0.15 0.85 0.45 0.70" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Workpiece cube resting on table surface (z = 0.0) -->
+    <body name="workpiece_cube" pos="0.58 -0.16 0.025">
+      <freejoint name="workpiece_free"/>
+      <geom name="workpiece_geom" type="box" size="0.024 0.024 0.024" mass="0.10" rgba="0.90 0.34 0.24 1"/>
+    </body>
+
+    <camera name="overview_cam" pos="1.35 -1.15 0.88" xyaxes="0.65 0.76 0 -0.32 0.27 0.91"/>
+    <camera name="front_cam" pos="1.55 0.0 0.55" xyaxes="0 1 0 -0.22 0 0.975"/>
+  </worldbody>
+</mujoco>
