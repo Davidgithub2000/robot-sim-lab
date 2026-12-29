@@ -1,0 +1,110 @@
+<mujoco model="six_dof_tabletop_arm">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0.1 0.1 0.1"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="135" elevation="-25"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0.08 0.12 0.18" width="512" height="3072"/>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.18 0.22 0.28" rgb2="0.24 0.29 0.36" width="512" height="512"/>
+    <material name="grid_mat" texture="grid_tex" texrepeat="6 6" texuniform="true" reflectance="0.15"/>
+    <material name="table_mat" rgba="0.86 0.84 0.80 1" specular="0.2" shininess="0.3"/>
+    <material name="base_mat" rgba="0.18 0.20 0.24 1" specular="0.4" shininess="0.5"/>
+    <material name="link_mat" rgba="0.92 0.94 0.96 1" specular="0.5" shininess="0.6"/>
+    <material name="joint_mat" rgba="0.15 0.45 0.82 1" specular="0.6" shininess="0.7"/>
+    <material name="ee_mat" rgba="0.22 0.25 0.30 1" specular="0.5" shininess="0.5"/>
+  </asset>
+
+  <default>
+    <joint damping="2.5" armature="0.05"/>
+    <geom condim="4" friction="0.9 0.01 0.001"/>
+    <position kp="220" kv="24"/>
+  </default>
+
+  <worldbody>
+    <light pos="0.4 -0.4 2.2" dir="-0.2 0.2 -1" directional="true" diffuse="0.8 0.8 0.8"/>
+    <geom name="floor" type="plane" size="2.5 2.5 0.05" material="grid_mat"/>
+
+    <camera name="overview_cam" pos="1.05 -0.95 1.15" xyaxes="0.68 0.73 0 -0.35 0.33 0.88"/>
+
+    <!-- Worktable -->
+    <body name="worktable" pos="0.25 0 0.40">
+      <geom name="table_top" type="box" size="0.55 0.55 0.025" material="table_mat"/>
+      <geom name="leg_1" type="cylinder" size="0.03 0.1875" pos="0.48 0.48 -0.2125" material="base_mat"/>
+      <geom name="leg_2" type="cylinder" size="0.03 0.1875" pos="0.48 -0.48 -0.2125" material="base_mat"/>
+      <geom name="leg_3" type="cylinder" size="0.03 0.1875" pos="-0.48 0.48 -0.2125" material="base_mat"/>
+      <geom name="leg_4" type="cylinder" size="0.03 0.1875" pos="-0.48 -0.48 -0.2125" material="base_mat"/>
+    </body>
+
+    <!-- Visual target marker (mocap) -->
+    <body name="target_marker" mocap="true" pos="0.38 0.12 0.68">
+      <geom name="target_sphere" type="sphere" size="0.022" rgba="0.15 0.85 0.45 0.65" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Manipulable cube on the table -->
+    <body name="grasp_cube" pos="0.42 -0.10 0.45">
+      <freejoint name="cube_free"/>
+      <geom name="cube_geom" type="box" size="0.022 0.022 0.022" mass="0.08" rgba="0.90 0.32 0.25 1"/>
+    </body>
+
+    <!-- 6-DOF Collaborative Robot Arm Base mounted at (0, 0, 0.425) -->
+    <body name="arm_base" pos="0 0 0.425">
+      <geom name="base_cylinder" type="cylinder" size="0.075 0.035" pos="0 0 0.035" material="base_mat"/>
+
+      <!-- Link 1: Shoulder Pan (Z) -->
+      <body name="link1" pos="0 0 0.07">
+        <joint name="joint1" type="hinge" axis="0 0 1" range="-3.14 3.14"/>
+        <geom name="j1_cap" type="cylinder" size="0.058 0.045" pos="0 0 0.045" material="joint_mat"/>
+
+        <!-- Link 2: Shoulder Lift (Y) -->
+        <body name="link2" pos="0 0 0.09">
+          <joint name="joint2" type="hinge" axis="0 1 0" range="-1.85 1.85"/>
+          <geom name="upper_arm" type="capsule" fromto="0 0 0 0 0 0.28" size="0.042" material="link_mat"/>
+          <geom name="j2_hub" type="cylinder" size="0.048 0.048" euler="1.5708 0 0" material="joint_mat"/>
+
+          <!-- Link 3: Elbow (Y) -->
+          <body name="link3" pos="0 0 0.28">
+            <joint name="joint3" type="hinge" axis="0 1 0" range="-2.40 2.40"/>
+            <geom name="j3_hub" type="cylinder" size="0.042 0.044" euler="1.5708 0 0" material="joint_mat"/>
+            <geom name="forearm" type="capsule" fromto="0 0 0 0.24 0 0" size="0.034" material="link_mat"/>
+
+            <!-- Link 4: Wrist 1 (Y) -->
+            <body name="link4" pos="0.24 0 0">
+              <joint name="joint4" type="hinge" axis="0 1 0" range="-3.14 3.14" damping="1.2"/>
+              <geom name="w1_hub" type="cylinder" size="0.032 0.035" euler="1.5708 0 0" material="joint_mat"/>
+
+              <!-- Link 5: Wrist 2 (Z) -->
+              <body name="link5" pos="0.065 0 0">
+                <joint name="joint5" type="hinge" axis="0 0 1" range="-3.14 3.14" damping="1.0"/>
+                <geom name="w2_hub" type="cylinder" size="0.028 0.032" material="link_mat"/>
+
+                <!-- Link 6: Wrist 3 / Tool Flange (X) -->
+                <body name="link6" pos="0.055 0 0">
+                  <joint name="joint6" type="hinge" axis="1 0 0" range="-3.14 3.14" damping="0.6"/>
+                  <geom name="flange" type="cylinder" size="0.026 0.015" euler="0 1.5708 0" material="ee_mat"/>
+                  <geom name="finger_left" type="box" size="0.022 0.005 0.010" pos="0.035 0.018 0" material="ee_mat"/>
+                  <geom name="finger_right" type="box" size="0.022 0.005 0.010" pos="0.035 -0.018 0" material="ee_mat"/>
+                  <site name="ee_site" pos="0.045 0 0" size="0.012" rgba="1 0.8 0.1 1"/>
+                  <camera name="wrist_cam" pos="0.02 0 0.04" euler="0 -1.5708 0"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="act1" joint="joint1" ctrlrange="-3.14 3.14" forcerange="-120 120"/>
+    <position name="act2" joint="joint2" ctrlrange="-1.85 1.85" forcerange="-140 140"/>
+    <position name="act3" joint="joint3" ctrlrange="-2.40 2.40" forcerange="-100 100"/>
+    <position name="act4" joint="joint4" ctrlrange="-3.14 3.14" forcerange="-50 50" kp="110" kv="12"/>
+    <position name="act5" joint="joint5" ctrlrange="-3.14 3.14" forcerange="-50 50" kp="90" kv="10"/>
+    <position name="act6" joint="joint6" ctrlrange="-3.14 3.14" forcerange="-35 35" kp="70" kv="8"/>
+  </actuator>
+</mujoco>
