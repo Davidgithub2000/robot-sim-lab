@@ -8,7 +8,10 @@ from typing import Sequence
 import mujoco
 import numpy as np
 
-from robot_sim_lab.controllers import damped_least_squares_ik
+from robot_sim_lab.controllers import (
+    damped_least_squares_ik,
+    damped_least_squares_pose_ik,
+)
 
 DEFAULT_ARM_MODEL_PATH = (
     Path(__file__).resolve().parents[2] / "models" / "six_dof_arm.xml"
@@ -32,20 +35,26 @@ ARM_ACTUATOR_NAMES: tuple[str, ...] = (
     "act6",
 )
 
+DEFAULT_HOME_QPOS: tuple[float, ...] = (0.0, -0.45, 0.95, -0.50, 0.0, 0.0)
+
 
 class ArmSimEnv:
-    """Lightweight MuJoCo wrapper for 6-DOF tabletop arm kinematics & control."""
+    """Configurable MuJoCo wrapper for 6-DOF collaborative arm kinematics & control."""
 
     def __init__(
         self,
         model_path: str | Path = DEFAULT_ARM_MODEL_PATH,
         ee_site_name: str = "ee_site",
+        joint_names: Sequence[str] = ARM_JOINT_NAMES,
+        actuator_names: Sequence[str] = ARM_ACTUATOR_NAMES,
+        home_qpos: Sequence[float] = DEFAULT_HOME_QPOS,
         gravity_compensation: bool = True,
     ) -> None:
         self.model_path = Path(model_path)
         self.model = mujoco.MjModel.from_xml_path(str(self.model_path))
         self.data = mujoco.MjData(self.model)
         self.gravity_compensation = gravity_compensation
+        self.default_home_qpos = np.asarray(home_qpos, dtype=np.float64)
 
         self.ee_site_id = mujoco.mj_name2id(
             self.model, mujoco.mjtObj.mjOBJ_SITE, ee_site_name
@@ -64,10 +73,12 @@ class ArmSimEnv:
 
         joint_ids = [
             mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, name)
-            for name in ARM_JOINT_NAMES
+            for name in joint_names
         ]
         if any(jid < 0 for jid in joint_ids):
-            raise ValueError(f"Missing expected arm joints in {self.model_path}")
+            raise ValueError(
+                f"Missing expected arm joints {list(joint_names)} in {self.model_path}"
+            )
 
         self.arm_joint_ids = np.array(joint_ids, dtype=np.int32)
         self.arm_qpos_ids = self.model.jnt_qposadr[self.arm_joint_ids]
@@ -76,10 +87,12 @@ class ArmSimEnv:
 
         act_ids = [
             mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
-            for name in ARM_ACTUATOR_NAMES
+            for name in actuator_names
         ]
         if any(aid < 0 for aid in act_ids):
-            raise ValueError(f"Missing expected arm actuators in {self.model_path}")
+            raise ValueError(
+                f"Missing expected arm actuators {list(actuator_names)} in {self.model_path}"
+            )
         self.arm_act_ids = np.array(act_ids, dtype=np.int32)
 
         self._renderer: mujoco.Renderer | None = None
@@ -97,7 +110,7 @@ class ArmSimEnv:
         """Reset simulation state to home configuration (or custom ``qpos``)."""
         mujoco.mj_resetData(self.model, self.data)
         home_q = (
-            np.array([0.0, -0.45, 0.95, -0.50, 0.0, 0.0], dtype=np.float64)
+            self.default_home_qpos.copy()
             if qpos is None
             else np.asarray(qpos, dtype=np.float64)
         )
@@ -127,11 +140,15 @@ class ArmSimEnv:
     def get_ee_pos(self) -> np.ndarray:
         return self.data.site_xpos[self.ee_site_id].copy()
 
+    def get_ee_mat(self) -> np.ndarray:
+        return self.data.site_xmat[self.ee_site_id].reshape(3, 3).copy()
+
     def get_obs(self) -> dict[str, np.ndarray]:
         return {
             "qpos": self.get_qpos(),
             "qvel": self.get_qvel(),
             "ee_pos": self.get_ee_pos(),
+            "ee_mat": self.get_ee_mat(),
         }
 
     def step(
@@ -163,7 +180,7 @@ class ArmSimEnv:
         max_delta: float = 0.12,
         n_substeps: int = 5,
     ) -> dict[str, np.ndarray]:
-        """Compute one closed-loop Jacobian IK step toward ``target_pos`` and step physics."""
+        """Compute one closed-loop 3D position IK step toward ``target_pos`` and step physics."""
         target = np.asarray(target_pos, dtype=np.float64).reshape(3)
         self.set_target_marker(target)
         dq = damped_least_squares_ik(
@@ -172,6 +189,32 @@ class ArmSimEnv:
             site_id=self.ee_site_id,
             dof_ids=self.arm_dof_ids,
             target_pos=target,
+            damping=damping,
+            max_delta=max_delta,
+        )
+        q_cmd = self.get_qpos() + dq
+        return self.step(q_cmd, n_substeps=n_substeps)
+
+    def step_pose_ik(
+        self,
+        target_pos: Sequence[float],
+        target_mat: np.ndarray | None = None,
+        rot_weight: float = 0.5,
+        damping: float = 0.05,
+        max_delta: float = 0.10,
+        n_substeps: int = 5,
+    ) -> dict[str, np.ndarray]:
+        """Compute one closed-loop 6-DOF Pose IK step (position + orientation) and step physics."""
+        target = np.asarray(target_pos, dtype=np.float64).reshape(3)
+        self.set_target_marker(target)
+        dq = damped_least_squares_pose_ik(
+            model=self.model,
+            data=self.data,
+            site_id=self.ee_site_id,
+            dof_ids=self.arm_dof_ids,
+            target_pos=target,
+            target_mat=target_mat,
+            rot_weight=rot_weight,
             damping=damping,
             max_delta=max_delta,
         )
