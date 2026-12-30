@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 
 import mujoco
 import numpy as np
@@ -177,6 +177,7 @@ class JakaZu5GraspEnv(JakaZu5Env):
         opening: float,
         steps: int = 60,
         n_substeps: int = 5,
+        on_step: Callable[[], None] | None = None,
     ) -> dict[str, np.ndarray]:
         """Hold current arm joint targets while opening or closing the gripper."""
         self.set_gripper(opening)
@@ -184,6 +185,8 @@ class JakaZu5GraspEnv(JakaZu5Env):
         obs = self.get_obs()
         for _ in range(steps):
             obs = self.step(arm_ctrl, n_substeps=n_substeps)
+            if on_step is not None:
+                on_step()
         return obs
 
     def move_to_pose(
@@ -197,6 +200,7 @@ class JakaZu5GraspEnv(JakaZu5Env):
         damping: float = 0.04,
         max_delta: float = 0.08,
         n_substeps: int = 5,
+        on_step: Callable[[], None] | None = None,
     ) -> dict[str, np.ndarray]:
         """Move ``grasp_site`` smoothly to top-down ``(target_pos, yaw)`` using 6-DOF Pose IK."""
         target = np.asarray(target_pos, dtype=np.float64).reshape(3)
@@ -212,6 +216,8 @@ class JakaZu5GraspEnv(JakaZu5Env):
                 max_delta=max_delta,
                 n_substeps=n_substeps,
             )
+            if on_step is not None:
+                on_step()
             pos_err = float(np.linalg.norm(target - obs["ee_pos"]))
             rot_err_deg = float(
                 np.rad2deg(np.linalg.norm(rotation_error_world(obs["ee_mat"], target_mat)))

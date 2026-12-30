@@ -73,7 +73,11 @@ python3 examples/ik_trajectory_demo.py --save-plot outputs/ik_tracking.png
 ### 4. 运行 Eye-in-Hand RealSense D435 视觉引导抓取示例 | D435 Vision-Guided Grasp Demo
 
 ```bash
-python3 examples/d435_vision_grasp_demo.py --block-x 0.54 --block-y -0.13 --block-yaw-deg 32 --save-summary outputs/d435_grasp_summary.png
+# 离线运行并保存 4 宫格分析图 + 双视角动态 GIF
+python3 examples/d435_vision_grasp_demo.py --block-x 0.54 --block-y -0.13 --block-yaw-deg 32 --save-summary outputs/d435_grasp_summary.png --save-gif outputs/d435_grasp_demo.gif
+
+# 弹出实时 3D 交互窗口动态播放完整抓取过程（支持鼠标拖拽与随机循环抓取）
+python3 examples/d435_vision_grasp_demo.py --viewer --randomize --loop
 ```
 
 该示例在 `JakaZu5GraspEnv` 中通过末端腕部安装的可复用 `SimRealSenseD435` 相机采集对齐 RGB-D 图像，结合机械臂正运动学与手眼外参 `T_flange_cam` 完成目标分割、深度反投影与 4-DOF 抓取位姿 `(x, y, z, yaw)` 估计，并驱动二指平行夹爪完成抓取与放置闭环。

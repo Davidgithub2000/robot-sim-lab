@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+import shutil
 import sys
 
 import mujoco
 import numpy as np
+from PIL import Image
 import pytest
 
 from robot_sim_lab import (
@@ -139,3 +143,51 @@ def test_hardware_realsense_d435_requires_pyrealsense2(monkeypatch: pytest.Monke
     monkeypatch.setitem(sys.modules, "pyrealsense2", None)
     with pytest.raises(ImportError, match="pyrealsense2"):
         HardwareRealSenseD435()
+
+
+def test_on_step_callback_and_gif_recording() -> None:
+    env = JakaZu5GraspEnv()
+    try:
+        env.reset()
+        arm_ticks = 0
+        gripper_ticks = 0
+
+        def count_arm() -> None:
+            nonlocal arm_ticks
+            arm_ticks += 1
+
+        def count_gripper() -> None:
+            nonlocal gripper_ticks
+            gripper_ticks += 1
+
+        env.move_to_pose([0.56, -0.05, 0.44], yaw=0.0, steps=12, on_step=count_arm)
+        env.actuate_gripper(opening=0.5, steps=10, on_step=count_gripper)
+        assert arm_ticks == 12
+        assert gripper_ticks == 10
+    finally:
+        env.close()
+
+    demo_path = (
+        Path(__file__).resolve().parents[1] / "examples" / "d435_vision_grasp_demo.py"
+    )
+    spec = importlib.util.spec_from_file_location("d435_vision_grasp_demo", demo_path)
+    assert spec is not None and spec.loader is not None
+    demo_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo_mod)
+
+    tmp_dir = Path(__file__).resolve().parent / "_tmp_gif_test"
+    tmp_dir.mkdir(exist_ok=True)
+    try:
+        gif_path = tmp_dir / "grasp_demo.gif"
+        ok = demo_mod.run_vision_grasp_demo(
+            block_x=0.54,
+            block_y=-0.13,
+            block_yaw_deg=32.0,
+            save_gif=gif_path,
+        )
+        assert ok is True
+        assert gif_path.exists()
+        with Image.open(gif_path) as img:
+            assert getattr(img, "n_frames", 1) > 10
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
