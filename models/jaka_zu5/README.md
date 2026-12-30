@@ -1,14 +1,24 @@
-# JAKA Zu 5 MuJoCo Description (`models/jaka_zu5`)
+# JAKA Zu 5 + 可旋转三指柔性夹爪模型 (`models/jaka_zu5`)
 
-本目录包含 **JAKA Zu 5（节卡 5 kg 负载 6 轴协作机械臂，工作半径 954 mm）** 的原生 MuJoCo MJCF 物理模型与桌面实验场景。
+本目录包含 **JAKA Zu 5（节卡 5 kg 负载 6 轴协作机械臂，工作半径 954 mm）** 搭载 **可旋转 120° 均布三指多段弹性软体夹爪** 的原生 MuJoCo MJCF 物理模型与桌面抓取实验场景。
+
+## 机械结构与物理特性
+
+1. **JAKA Zu 5 六轴机械臂本体**
+   - 基座 `link0` 位于世界坐标原点 `(0, 0, 0)`，与真实 JAKA 控制器基坐标系一致。
+   - 保留真实连杆质量、转动惯量与关节力矩限幅（肩肘 `184.22 N·m`、腕部 `30.19 N·m`）。
+2. **可旋转三指多段弹性软体夹爪（挂载于 `Link6` 末端法兰）**
+   - **独立轴向旋转关节（`gripper_rot_joint` / `act_gripper_rot`）**：支持绕夹爪中心轴 `±360°`（`[-2π, 2π]` rad）独立伺服旋转，抓取包络中心 `ee_site` 与夹爪自旋解耦，可在空间定点悬停时完成拧转采摘、旋拧或姿态定向。
+   - **120° 均布三指欠驱动软指（3 指 × 3 段共 9 个弹性顺应指节）**：每根手指由近端（`prox`）、中段（`mid`）、远端软指尖（`dist`）三段串联组成，配置被动复位扭簧、阻尼及椭圆摩擦锥软硅胶接触垫（`condim="4"`，支持切向与扭转摩擦）。
+   - **差动肌腱同步闭合（`soft_grasp_tendon` / `act_gripper_close`）**：单驱动器通过差动肌腱牵引全部 9 个柔性指节，接触球形果蔬或不规则物体时自动在各指节间分配形变实现柔顺包络抓取。
 
 ## 文件说明
 
-- `jaka_zu5.xml`：独立的 JAKA Zu 5 机械臂 MJCF 模型（基座 `link0` 位于世界坐标原点 `(0, 0, 0)`，与真实 JAKA 控制器基坐标系一致；末端法兰中心定义有 `ee_site`，`+Z` 轴沿法兰外法向）。
-- `scene.xml`：完整实验室仿真场景（通过 `<include file="jaka_zu5.xml"/>` 引入机械臂，包含基座立柱、桌面工作台、目标指示球 `target_marker`、待操作物块以及多视角相机）。
+- `jaka_zu5.xml`：JAKA Zu 5 + 可旋转三指柔性夹爪一体化 MJCF 模型。
+- `scene.xml`：完整实验室桌面抓取场景（包含带果蒂方向标识的球形果蔬目标 `target_fruit`、方形工件 `workpiece_cube`、目标放置盘 `place_zone_pad` 及全局/特写/正面多视角相机）。
 - `meshes/`：`link0.STL` ~ `Link6.STL` 官方连杆三维网格模型。
 
 ## 模型参数来源与致谢 (Attribution)
 
-连杆运动学、惯量参数及三维 STL 网格源自节卡机器人官方开源 ROS 2 描述包：
+机械臂本体连杆运动学、惯量参数及三维 STL 网格源自节卡机器人官方开源 ROS 2 描述包：
 - Upstream Repository: [`JAKARobotics/jaka_ros2`](https://github.com/JAKARobotics/jaka_ros2) (`src/jaka_description/urdf/jaka_zu5.urdf` & `meshes/jaka_zu5_meshes/`)
