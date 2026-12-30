@@ -36,6 +36,11 @@ from robot_sim_lab.jaka_zu5_grasp import (
     JAKA_ZU5_D435_GRIPPER_MODEL_PATH,
     JakaZu5GraspEnv,
 )
+from robot_sim_lab.jaka_zu5_soft_grasp import (
+    JAKA_ZU5_SOFT_GRASP_SCENE_PATH,
+    JAKA_ZU5_SOFT_GRIPPER_MODEL_PATH,
+    JakaZu5SoftGraspEnv,
+)
 from robot_sim_lab.vision import (
     GraspCandidate,
     detect_target_grasp_pose,
@@ -54,8 +59,11 @@ __all__ = [
     "JAKA_ZU5_HOME_QPOS",
     "JAKA_ZU5_MODEL_PATH",
     "JAKA_ZU5_SCENE_PATH",
+    "JAKA_ZU5_SOFT_GRASP_SCENE_PATH",
+    "JAKA_ZU5_SOFT_GRIPPER_MODEL_PATH",
     "JakaZu5Env",
     "JakaZu5GraspEnv",
+    "JakaZu5SoftGraspEnv",
     "RGBDCamera",
     "RGBDFrame",
     "SimRealSenseD435",

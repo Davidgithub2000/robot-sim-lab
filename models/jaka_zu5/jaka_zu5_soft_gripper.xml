@@ -1,0 +1,227 @@
+<mujoco model="jaka_zu5_soft_gripper">
+  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="5"/>
+
+  <default>
+    <default class="jaka_zu5">
+      <joint axis="0 0 1" damping="2.0" armature="0.05"/>
+      <position kp="550" kv="55"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
+      </default>
+      <default class="collision">
+        <geom type="mesh" group="3"/>
+      </default>
+    </default>
+
+    <!-- Soft compliant 3-finger gripper defaults -->
+    <default class="soft_finger_joint">
+      <joint type="hinge" axis="0 -1 0" damping="0.14" armature="0.002"/>
+    </default>
+    <default class="soft_shell">
+      <geom contype="0" conaffinity="0" group="2" material="soft_silicone_mat" density="400"/>
+    </default>
+    <default class="soft_pad">
+      <geom group="2" material="soft_pad_mat" condim="4" friction="1.6 0.03 0.003"
+            solref="0.010 1.0" solimp="0.88 0.98 0.002" margin="0.0005" density="700"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="jaka_base_mat" rgba="0.22 0.24 0.28 1" specular="0.5" shininess="0.6"/>
+    <material name="jaka_body_mat" rgba="0.93 0.94 0.96 1" specular="0.45" shininess="0.6"/>
+    <material name="jaka_flange_mat" rgba="0.26 0.29 0.34 1" specular="0.6" shininess="0.7"/>
+    <material name="gripper_hub_mat" rgba="0.16 0.18 0.22 1" specular="0.55" shininess="0.65"/>
+    <material name="soft_silicone_mat" rgba="0.16 0.62 0.68 1" specular="0.25" shininess="0.35"/>
+    <material name="soft_pad_mat" rgba="0.22 0.26 0.30 1" specular="0.10" shininess="0.15"/>
+
+    <mesh name="link0" file="link0.STL"/>
+    <mesh name="Link1" file="Link1.STL"/>
+    <mesh name="Link2" file="Link2.STL"/>
+    <mesh name="Link3" file="Link3.STL"/>
+    <mesh name="Link4" file="Link4.STL"/>
+    <mesh name="Link5" file="Link5.STL"/>
+    <mesh name="Link6" file="Link6.STL"/>
+  </asset>
+
+  <worldbody>
+    <body name="link0" pos="0 0 0" childclass="jaka_zu5">
+      <inertial pos="0.00438 0.016627 5.5e-05" quat="0.5 0.5 0.5 0.5" mass="0.905" diaginertia="0.0035 0.0024 0.0014"/>
+      <geom class="visual" mesh="link0" material="jaka_base_mat"/>
+      <geom class="collision" mesh="link0"/>
+
+      <body name="Link1" pos="0 -0.00022535 0.12015">
+        <inertial pos="0.000472 0.002 0.00111" quat="0 0.707107 0 0.707107" mass="2.877" diaginertia="0.0057 0.0054 0.0053"/>
+        <joint name="joint_1" range="-6.28 6.28" actuatorfrcrange="-184.2225 184.2225"/>
+        <geom class="visual" mesh="Link1" material="jaka_body_mat"/>
+        <geom class="collision" mesh="Link1"/>
+
+        <body name="Link2" quat="0.707105 0.707108 0 0">
+          <inertial pos="0.0215 0 -0.135" quat="8.60918e-05 0.707107 -8.60918e-05 0.707107" mass="7.293" diaginertia="2.9595 2.9544 0.0139998"/>
+          <joint name="joint_2" range="-1.48 4.62" actuatorfrcrange="-184.2225 184.2225" damping="4.0"/>
+          <geom class="visual" mesh="Link2" material="jaka_body_mat"/>
+          <geom class="collision" mesh="Link2"/>
+
+          <body name="Link3" pos="0.43 0 0">
+            <inertial pos="0.293 0 0.0015" quat="0 0.717125 0 0.696945" mass="1.707" diaginertia="0.0300228 0.03 0.00197716"/>
+            <joint name="joint_3" range="-3.05 3.05" actuatorfrcrange="-184.2225 184.2225"/>
+            <geom class="visual" mesh="Link3" material="jaka_body_mat"/>
+            <geom class="collision" mesh="Link3"/>
+
+            <body name="Link4" pos="0.3685 -1.185e-05 -0.114">
+              <inertial pos="0 0.0012 0" quat="0.5 0.5 -0.5 0.5" mass="1.184" diaginertia="0.0013 0.001269 0.001"/>
+              <joint name="joint_4" range="-1.48 4.62" actuatorfrcrange="-30.1889 30.1889" damping="1.0"/>
+              <geom class="visual" mesh="Link4" material="jaka_body_mat"/>
+              <geom class="collision" mesh="Link4"/>
+
+              <body name="Link5" pos="0 -0.1135 0" quat="0.707105 0.707108 0 0">
+                <inertial pos="0.0008 0.001 0.00023" quat="0.5 0.5 -0.5 0.5" mass="1.228" diaginertia="0.0016 0.001577 0.001139"/>
+                <joint name="joint_5" range="-6.28 6.28" actuatorfrcrange="-30.1889 30.1889" damping="1.0"/>
+                <geom class="visual" mesh="Link5" material="jaka_body_mat"/>
+                <geom class="collision" mesh="Link5"/>
+
+                <body name="Link6" pos="0 0.107 0" quat="0.707105 -0.707108 0 0">
+                  <inertial pos="0 0 -0.0016" quat="0.5 0.5 -0.5 0.5" mass="0.289" diaginertia="0.000256 0.000156 0.00015"/>
+                  <joint name="joint_6" range="-6.28 6.28" actuatorfrcrange="-30.1889 30.1889" damping="0.6"/>
+                  <geom class="visual" mesh="Link6" material="jaka_flange_mat"/>
+                  <geom class="collision" mesh="Link6"/>
+
+                  <!-- ISO Flange Center Reference -->
+                  <site name="flange_site" pos="0 0 0" size="0.006" rgba="0.6 0.6 0.6 0.4"/>
+                  <!-- Arm IK Grasp Center TCP (decoupled from gripper rotary spin) -->
+                  <site name="ee_site" pos="0 0 0.095" size="0.008" rgba="0.95 0.35 0.15 0.85"/>
+                  <camera name="wrist_cam" pos="0 -0.072 0.010" xyaxes="1 0 0 0 -0.96 0.28"/>
+
+                  <!-- Rotary Stator Collar mounted to Link6 flange -->
+                  <geom name="gripper_stator" type="cylinder" size="0.035 0.009" pos="0 0 0.009"
+                        material="gripper_hub_mat" contype="0" conaffinity="0" mass="0.10"/>
+
+                  <!-- Rotatable 3-Finger Soft Gripper Hub -->
+                  <body name="gripper_palm" pos="0 0 0.018">
+                    <inertial pos="0 0 0.014" mass="0.24" diaginertia="0.00022 0.00022 0.00030"/>
+                    <joint name="gripper_rot_joint" type="hinge" axis="0 0 1"
+                           range="-6.2832 6.2832" damping="0.6" armature="0.012"/>
+                    <geom name="palm_disc" type="cylinder" size="0.046 0.012" pos="0 0 0.012"
+                          material="gripper_hub_mat" contype="0" conaffinity="0"/>
+                    <!-- Visual index stripe showing live rotary angle of the gripper -->
+                    <geom name="palm_index_mark" type="box" size="0.009 0.0035 0.0125" pos="0.039 0 0.012"
+                          rgba="0.18 0.88 0.72 1" contype="0" conaffinity="0"/>
+                    <!-- Compliant rubber palm stop pad -->
+                    <geom name="palm_stop_pad" class="soft_pad" type="cylinder" size="0.024 0.003" pos="0 0 0.026"/>
+                    <!-- Rotated TCP site rotating together with the 3 fingers -->
+                    <site name="gripper_tcp_site" pos="0 0 0.077" size="0.007" rgba="0.18 0.88 0.72 0.7"/>
+
+                    <!-- ==================== Soft Finger 1 (0 deg) ==================== -->
+                    <body name="f1_mount" pos="0.043 0 0.024" euler="0 0 0">
+                      <geom class="soft_shell" type="box" size="0.007 0.010 0.005" pos="0 0 -0.003" material="gripper_hub_mat"/>
+                      <body name="f1_prox" pos="0 0 0">
+                        <joint name="f1_j1" class="soft_finger_joint" range="-0.35 0.90" stiffness="1.3" springref="-0.22"/>
+                        <geom class="soft_shell" type="capsule" fromto="0.0035 0 0.003 0.0035 0 0.031" size="0.0055"/>
+                        <geom class="soft_pad" type="box" size="0.0035 0.009 0.014" pos="-0.0025 0 0.017"/>
+                        <body name="f1_mid" pos="0 0 0.034">
+                          <joint name="f1_j2" class="soft_finger_joint" range="-0.05 1.05" stiffness="0.95" springref="0.15" damping="0.10"/>
+                          <geom class="soft_shell" type="capsule" fromto="0.003 0 0.002 0.003 0 0.026" size="0.0050"/>
+                          <geom class="soft_pad" type="box" size="0.0035 0.0085 0.0115" pos="-0.0025 0 0.014"/>
+                          <body name="f1_dist" pos="0 0 0.028">
+                            <joint name="f1_j3" class="soft_finger_joint" range="-0.05 1.10" stiffness="0.70" springref="0.20" damping="0.07"/>
+                            <geom class="soft_shell" type="capsule" fromto="0.002 0 0.002 -0.0015 0 0.021" size="0.0044"/>
+                            <geom class="soft_pad" type="capsule" fromto="-0.0025 0 0.004 -0.0050 0 0.020" size="0.0048"/>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+
+                    <!-- ==================== Soft Finger 2 (+120 deg) ==================== -->
+                    <body name="f2_mount" pos="-0.0215 0.037239 0.024" euler="0 0 2.0943951">
+                      <geom class="soft_shell" type="box" size="0.007 0.010 0.005" pos="0 0 -0.003" material="gripper_hub_mat"/>
+                      <body name="f2_prox" pos="0 0 0">
+                        <joint name="f2_j1" class="soft_finger_joint" range="-0.35 0.90" stiffness="1.3" springref="-0.22"/>
+                        <geom class="soft_shell" type="capsule" fromto="0.0035 0 0.003 0.0035 0 0.031" size="0.0055"/>
+                        <geom class="soft_pad" type="box" size="0.0035 0.009 0.014" pos="-0.0025 0 0.017"/>
+                        <body name="f2_mid" pos="0 0 0.034">
+                          <joint name="f2_j2" class="soft_finger_joint" range="-0.05 1.05" stiffness="0.95" springref="0.15" damping="0.10"/>
+                          <geom class="soft_shell" type="capsule" fromto="0.003 0 0.002 0.003 0 0.026" size="0.0050"/>
+                          <geom class="soft_pad" type="box" size="0.0035 0.0085 0.0115" pos="-0.0025 0 0.014"/>
+                          <body name="f2_dist" pos="0 0 0.028">
+                            <joint name="f2_j3" class="soft_finger_joint" range="-0.05 1.10" stiffness="0.70" springref="0.20" damping="0.07"/>
+                            <geom class="soft_shell" type="capsule" fromto="0.002 0 0.002 -0.0015 0 0.021" size="0.0044"/>
+                            <geom class="soft_pad" type="capsule" fromto="-0.0025 0 0.004 -0.0050 0 0.020" size="0.0048"/>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+
+                    <!-- ==================== Soft Finger 3 (-120 deg) ==================== -->
+                    <body name="f3_mount" pos="-0.0215 -0.037239 0.024" euler="0 0 -2.0943951">
+                      <geom class="soft_shell" type="box" size="0.007 0.010 0.005" pos="0 0 -0.003" material="gripper_hub_mat"/>
+                      <body name="f3_prox" pos="0 0 0">
+                        <joint name="f3_j1" class="soft_finger_joint" range="-0.35 0.90" stiffness="1.3" springref="-0.22"/>
+                        <geom class="soft_shell" type="capsule" fromto="0.0035 0 0.003 0.0035 0 0.031" size="0.0055"/>
+                        <geom class="soft_pad" type="box" size="0.0035 0.009 0.014" pos="-0.0025 0 0.017"/>
+                        <body name="f3_mid" pos="0 0 0.034">
+                          <joint name="f3_j2" class="soft_finger_joint" range="-0.05 1.05" stiffness="0.95" springref="0.15" damping="0.10"/>
+                          <geom class="soft_shell" type="capsule" fromto="0.003 0 0.002 0.003 0 0.026" size="0.0050"/>
+                          <geom class="soft_pad" type="box" size="0.0035 0.0085 0.0115" pos="-0.0025 0 0.014"/>
+                          <body name="f3_dist" pos="0 0 0.028">
+                            <joint name="f3_j3" class="soft_finger_joint" range="-0.05 1.10" stiffness="0.70" springref="0.20" damping="0.07"/>
+                            <geom class="soft_shell" type="capsule" fromto="0.002 0 0.002 -0.0015 0 0.021" size="0.0044"/>
+                            <geom class="soft_pad" type="capsule" fromto="-0.0025 0 0.004 -0.0050 0 0.020" size="0.0048"/>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="link0" body2="Link1"/>
+    <exclude body1="Link6" body2="gripper_palm"/>
+    <exclude body1="gripper_palm" body2="f1_prox"/>
+    <exclude body1="gripper_palm" body2="f2_prox"/>
+    <exclude body1="gripper_palm" body2="f3_prox"/>
+  </contact>
+
+  <!-- Differential underactuated tendon coupling all 9 compliant finger phalanges -->
+  <tendon>
+    <fixed name="soft_grasp_tendon">
+      <joint joint="f1_j1" coef="0.35"/>
+      <joint joint="f1_j2" coef="0.30"/>
+      <joint joint="f1_j3" coef="0.25"/>
+      <joint joint="f2_j1" coef="0.35"/>
+      <joint joint="f2_j2" coef="0.30"/>
+      <joint joint="f2_j3" coef="0.25"/>
+      <joint joint="f3_j1" coef="0.35"/>
+      <joint joint="f3_j2" coef="0.30"/>
+      <joint joint="f3_j3" coef="0.25"/>
+    </fixed>
+  </tendon>
+
+  <actuator>
+    <!-- 6-DOF JAKA Zu 5 Arm Position Servos -->
+    <position class="jaka_zu5" name="act_1" joint="joint_1" ctrlrange="-6.28 6.28" kp="600" kv="60"/>
+    <position class="jaka_zu5" name="act_2" joint="joint_2" ctrlrange="-1.48 4.62" kp="950" kv="115"/>
+    <position class="jaka_zu5" name="act_3" joint="joint_3" ctrlrange="-3.05 3.05" kp="550" kv="55"/>
+    <position class="jaka_zu5" name="act_4" joint="joint_4" ctrlrange="-1.48 4.62" kp="200" kv="18"/>
+    <position class="jaka_zu5" name="act_5" joint="joint_5" ctrlrange="-6.28 6.28" kp="180" kv="16"/>
+    <position class="jaka_zu5" name="act_6" joint="joint_6" ctrlrange="-6.28 6.28" kp="120" kv="10"/>
+
+    <!-- End-Effector Actuators: Axial Gripper Rotation + Tendon Soft Grasp Closure -->
+    <position name="act_gripper_rot" joint="gripper_rot_joint" ctrlrange="-6.2832 6.2832"
+              kp="65" kv="6.0" forcerange="-18 18"/>
+    <position name="act_gripper_close" tendon="soft_grasp_tendon" ctrlrange="-0.20 1.80"
+              kp="38" kv="2.5" forcerange="-8 48"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home"
+         qpos="0 1.25 -1.20 1.52 1.5708 0 0 -0.22 0.15 0.20 -0.22 0.15 0.20 -0.22 0.15 0.20"
+         ctrl="0 1.25 -1.20 1.52 1.5708 0 0 0.05"/>
+  </keyframe>
+</mujoco>

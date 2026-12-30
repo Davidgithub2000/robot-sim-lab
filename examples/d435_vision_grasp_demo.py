@@ -449,7 +449,7 @@ def run_vision_grasp_demo(
         env.close()
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--block-x", type=float, default=0.56)
     parser.add_argument("--block-y", type=float, default=-0.14)
@@ -496,7 +496,7 @@ def main() -> None:
         default=16,
         help="Frame rate for --save-gif (default: 16).",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     ok = run_vision_grasp_demo(
         block_x=args.block_x,

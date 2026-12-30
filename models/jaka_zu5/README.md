@@ -1,6 +1,14 @@
-# JAKA Zu 5 + 可旋转三指柔性夹爪模型 (`models/jaka_zu5`)
+# JAKA Zu 5 机械臂与夹爪模型 (`models/jaka_zu5`)
 
-本目录包含 **JAKA Zu 5（节卡 5 kg 负载 6 轴协作机械臂，工作半径 954 mm）** 搭载 **可旋转 120° 均布三指多段弹性软体夹爪** 的原生 MuJoCo MJCF 物理模型与桌面抓取实验场景。
+本目录包含 JAKA Zu 5 裸臂、D435 二指平行夹爪和可旋转三指柔性夹爪三套原生 MuJoCo MJCF 模型。三套配置共用 `meshes/` 中的机械臂连杆网格。
+
+| 配置 | 机械臂模型 | 桌面场景 | 逆运动学控制点 |
+| --- | --- | --- | --- |
+| 裸臂 | `jaka_zu5.xml` | `scene.xml` | `ee_site` 法兰中心 |
+| 二指 | `jaka_zu5_d435_gripper.xml` | `scene_d435_grasp.xml` | `grasp_site` 两指间抓取中心 |
+| 三指 | `jaka_zu5_soft_gripper.xml` | `scene_soft_grasp.xml` | `ee_site` 包络中心，姿态与夹爪自旋解耦 |
+
+二指场景用 `d435_cam` 观测 `target_block`。三指场景通过 `flange_site` 读取法兰位姿，通过 `gripper_tcp_site` 读取随夹爪自旋的位姿，操作目标为 `target_fruit`。
 
 ## 机械结构与物理特性
 
@@ -11,12 +19,6 @@
    - **独立轴向旋转关节（`gripper_rot_joint` / `act_gripper_rot`）**：支持绕夹爪中心轴 `±360°`（`[-2π, 2π]` rad）独立伺服旋转，抓取包络中心 `ee_site` 与夹爪自旋解耦，可在空间定点悬停时完成拧转采摘、旋拧或姿态定向。
    - **120° 均布三指欠驱动软指（3 指 × 3 段共 9 个弹性顺应指节）**：每根手指由近端（`prox`）、中段（`mid`）、远端软指尖（`dist`）三段串联组成，配置被动复位扭簧、阻尼及椭圆摩擦锥软硅胶接触垫（`condim="4"`，支持切向与扭转摩擦）。
    - **差动肌腱同步闭合（`soft_grasp_tendon` / `act_gripper_close`）**：单驱动器通过差动肌腱牵引全部 9 个柔性指节，接触球形果蔬或不规则物体时自动在各指节间分配形变实现柔顺包络抓取。
-
-## 文件说明
-
-- `jaka_zu5.xml`：JAKA Zu 5 + 可旋转三指柔性夹爪一体化 MJCF 模型。
-- `scene.xml`：完整实验室桌面抓取场景（包含带果蒂方向标识的球形果蔬目标 `target_fruit`、方形工件 `workpiece_cube`、目标放置盘 `place_zone_pad` 及全局/特写/正面多视角相机）。
-- `meshes/`：`link0.STL` ~ `Link6.STL` 官方连杆三维网格模型。
 
 ## 模型参数来源与致谢 (Attribution)
 

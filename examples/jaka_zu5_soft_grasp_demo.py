@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from robot_sim_lab import (
-    JakaZu5Env,
+    JakaZu5SoftGraspEnv,
     rotation_error_world,
     top_down_flange_orientation,
 )
@@ -19,7 +19,7 @@ def run_soft_grasp_demo(
     save_gallery: Path | None = None,
     save_plot: Path | None = None,
 ) -> None:
-    env = JakaZu5Env()
+    env = JakaZu5SoftGraspEnv()
     env.reset(gripper_close=0.0, gripper_rot=0.0)
     target_mat = top_down_flange_orientation(yaw=0.0)
 
@@ -203,7 +203,7 @@ def run_soft_grasp_demo(
     env.close()
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--save-gallery",
@@ -217,7 +217,7 @@ def main() -> None:
         default=None,
         help="Optional path to save grasp/twist/flexion telemetry PNG.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     run_soft_grasp_demo(save_gallery=args.save_gallery, save_plot=args.save_plot)
 
 

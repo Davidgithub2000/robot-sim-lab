@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "robot-sim-lab"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Open-source robotics simulation lab powered by MuJoCo & Python — kinematics, control, grasping, and RL."
 readme = "README.md"
 license = { text = "MIT" }
@@ -20,14 +20,19 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest>=7.4.0",
+  "pillow>=9.1",
 ]
 viz = [
+  "pillow>=9.1",
   "matplotlib>=3.7.0",
   "imageio>=2.31.0",
 ]
 rl = [
   "gymnasium>=0.29.0",
 ]
+
+[tool.setuptools.dynamic]
+version = { attr = "robot_sim_lab.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
