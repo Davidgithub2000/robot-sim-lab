@@ -59,11 +59,12 @@ class JakaZu5Env(ArmSimEnv):
     def __init__(
         self,
         model_path: str | Path = JAKA_ZU5_SCENE_PATH,
+        ee_site_name: str = "ee_site",
         gravity_compensation: bool = True,
     ) -> None:
         super().__init__(
             model_path=model_path,
-            ee_site_name="ee_site",
+            ee_site_name=ee_site_name,
             joint_names=JAKA_ZU5_JOINT_NAMES,
             actuator_names=JAKA_ZU5_ACTUATOR_NAMES,
             home_qpos=JAKA_ZU5_HOME_QPOS,

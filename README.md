@@ -15,18 +15,25 @@ robot-sim-lab/
 ├── models/
 │   ├── jaka_zu5/                 # 节卡 JAKA Zu 5 真实 6 轴协作机械臂原生 MJCF 模型
 │   │   ├── jaka_zu5.xml          # 独立机械臂模型（基座位于世界原点，含真实惯量与 STL 网格）
+│   │   ├── jaka_zu5_d435_gripper.xml # JAKA Zu 5 + Eye-in-Hand RealSense D435 + 平行二指夹爪
 │   │   ├── scene.xml             # JAKA Zu 5 实验室桌面工作台 + 待抓取物块 + 多相机场景
+│   │   ├── scene_d435_grasp.xml  # D435 视觉引导桌面抓取与放置场景
 │   │   └── meshes/               # 官方 link0.STL ~ Link6.STL 三维连杆网格
 │   └── six_dof_arm.xml           # 轻量级几何原语 6-DOF 教学机械臂场景
 ├── src/
 │   └── robot_sim_lab/
+│       ├── camera.py             # 统一 RGBDCamera 接口、SimRealSenseD435 与真机 HardwareRealSenseD435
 │       ├── controllers.py        # 3D 位置与 6-DOF 完整位姿（位置 + SO(3) 姿态）阻尼最小二乘 IK
 │       ├── env.py                # 通用 6-DOF 机械臂 MuJoCo 物理仿真环境封装
-│       └── jaka_zu5.py           # JAKA Zu 5 专用仿真环境 JakaZu5Env 与垂直向下法兰姿态工具
+│       ├── jaka_zu5.py           # JAKA Zu 5 专用仿真环境 JakaZu5Env 与垂直向下法兰姿态工具
+│       ├── jaka_zu5_grasp.py     # JAKA Zu 5 视觉抓取环境 JakaZu5GraspEnv（D435 + 二指夹爪）
+│       └── vision.py             # RGB-D 分割、反投影与 2D PCA / OBB 4-DOF 抓取位姿估计
 ├── examples/
+│   ├── d435_vision_grasp_demo.py # Eye-in-Hand RealSense D435 视觉引导 Pick & Place 示例
 │   ├── jaka_zu5_pose_demo.py     # JAKA Zu 5 保持末端垂直向下的三维圆周轨迹与预抓取悬停示例
 │   └── ik_trajectory_demo.py     # 基础多航点三维位置闭环逆运动学跟踪示例
 ├── tests/
+│   ├── test_d435_vision_grasp.py # D435 相机、手眼坐标变换、4-DOF 视觉估计与闭环抓取测试
 │   ├── test_jaka_zu5.py          # JAKA Zu 5 模型编译、零自碰撞与 6-DOF 位姿 IK 精度测试
 │   └── test_arm_sim.py           # 通用仿真环境单元测试
 ├── pyproject.toml
@@ -63,7 +70,27 @@ python3 examples/jaka_zu5_pose_demo.py --save-plot outputs/jaka_zu5_tracking.png
 python3 examples/ik_trajectory_demo.py --save-plot outputs/ik_tracking.png
 ```
 
-### 4. 运行全部单元测试 | Run Tests
+### 4. 运行 Eye-in-Hand RealSense D435 视觉引导抓取示例 | D435 Vision-Guided Grasp Demo
+
+```bash
+python3 examples/d435_vision_grasp_demo.py --block-x 0.54 --block-y -0.13 --block-yaw-deg 32 --save-summary outputs/d435_grasp_summary.png
+```
+
+该示例在 `JakaZu5GraspEnv` 中通过末端腕部安装的可复用 `SimRealSenseD435` 相机采集对齐 RGB-D 图像，结合机械臂正运动学与手眼外参 `T_flange_cam` 完成目标分割、深度反投影与 4-DOF 抓取位姿 `(x, y, z, yaw)` 估计，并驱动二指平行夹爪完成抓取与放置闭环。
+
+#### 切换实体 RealSense D435 相机（Sim-to-Real）
+
+仿真与真机共用 `RGBDCamera` 抽象接口与 `detect_target_grasp_pose` 感知流水线；接入实体 D435 时仅需安装 `pyrealsense2` 并将相机实例替换为 `HardwareRealSenseD435`：
+
+```python
+from robot_sim_lab import HardwareRealSenseD435, detect_target_grasp_pose
+
+with HardwareRealSenseD435(width=640, height=480, fps=30) as cam:
+    frame = cam.get_frame()
+    candidate = detect_target_grasp_pose(frame, t_world_cam_calibrated)
+```
+
+### 5. 运行全部单元测试 | Run Tests
 
 ```bash
 pytest -v
@@ -75,8 +102,8 @@ pytest -v
 
 - [x] **6-DOF 通用机械臂基础仿真环境**：MJCF 建模、重力补偿与阻尼最小二乘闭环 IK 控制
 - [x] **接入真实 JAKA Zu 5 协作机械臂模型**：官方 URDF/STL 转原生 MJCF + 6-DOF 完整位姿（位置+姿态）闭环控制
-- [ ] **二指平行夹爪集成与物块抓取（Pick & Place）**：在 JAKA Zu 5 末端法兰挂载夹爪（如 Robotiq 2F-85 / DH- Robotics）实现完整抓取闭环
-- [ ] **腕部相机与深度视觉仿真**：基于 `wrist_cam` 的 RGB-D 相机标定与抓取位姿估计
+- [x] **二指平行夹爪集成与物块抓取（Pick & Place）**：在 JAKA Zu 5 末端法兰挂载对称二指平行夹爪，实现桌面物块精准抓取与放置闭环
+- [x] **腕部相机与深度视觉仿真（Eye-in-Hand RealSense D435）**：抽象统一 `RGBDCamera` 接口（`SimRealSenseD435` / `HardwareRealSenseD435`），实现手眼坐标变换、深度反投影与 4-DOF 视觉引导抓取
 - [ ] **接入 Unitree G1 人形机器人与 Gymnasium RL 环境**：支持全身姿态控制与强化学习策略训练
 
 ---

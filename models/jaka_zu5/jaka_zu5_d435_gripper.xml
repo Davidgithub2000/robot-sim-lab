@@ -1,0 +1,149 @@
+<mujoco model="jaka_zu5_d435_gripper">
+  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast"/>
+
+  <default>
+    <default class="jaka_zu5">
+      <joint axis="0 0 1" damping="2.0" armature="0.05"/>
+      <position kp="550" kv="55"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
+      </default>
+      <default class="collision">
+        <geom type="mesh" group="3"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="jaka_base_mat" rgba="0.22 0.24 0.28 1" specular="0.5" shininess="0.6"/>
+    <material name="jaka_body_mat" rgba="0.93 0.94 0.96 1" specular="0.45" shininess="0.6"/>
+    <material name="jaka_flange_mat" rgba="0.26 0.29 0.34 1" specular="0.6" shininess="0.7"/>
+    <material name="d435_body_mat" rgba="0.72 0.75 0.79 1" specular="0.6" shininess="0.7"/>
+    <material name="d435_front_mat" rgba="0.07 0.08 0.10 1" specular="0.8" shininess="0.9"/>
+    <material name="d435_lens_mat" rgba="0.12 0.18 0.32 1" specular="0.9" shininess="0.95"/>
+    <material name="gripper_base_mat" rgba="0.18 0.20 0.24 1" specular="0.4" shininess="0.5"/>
+    <material name="gripper_finger_mat" rgba="0.56 0.59 0.64 1" specular="0.5" shininess="0.5"/>
+    <material name="gripper_pad_mat" rgba="0.12 0.13 0.15 1" specular="0.1" shininess="0.2"/>
+
+    <mesh name="link0" file="link0.STL"/>
+    <mesh name="Link1" file="Link1.STL"/>
+    <mesh name="Link2" file="Link2.STL"/>
+    <mesh name="Link3" file="Link3.STL"/>
+    <mesh name="Link4" file="Link4.STL"/>
+    <mesh name="Link5" file="Link5.STL"/>
+    <mesh name="Link6" file="Link6.STL"/>
+  </asset>
+
+  <worldbody>
+    <body name="link0" pos="0 0 0" childclass="jaka_zu5">
+      <inertial pos="0.00438 0.016627 5.5e-05" quat="0.5 0.5 0.5 0.5" mass="0.905" diaginertia="0.0035 0.0024 0.0014"/>
+      <geom class="visual" mesh="link0" material="jaka_base_mat"/>
+      <geom class="collision" mesh="link0"/>
+
+      <body name="Link1" pos="0 -0.00022535 0.12015">
+        <inertial pos="0.000472 0.002 0.00111" quat="0 0.707107 0 0.707107" mass="2.877" diaginertia="0.0057 0.0054 0.0053"/>
+        <joint name="joint_1" range="-6.28 6.28" actuatorfrcrange="-184.2225 184.2225"/>
+        <geom class="visual" mesh="Link1" material="jaka_body_mat"/>
+        <geom class="collision" mesh="Link1"/>
+
+        <body name="Link2" quat="0.707105 0.707108 0 0">
+          <inertial pos="0.0215 0 -0.135" quat="8.60918e-05 0.707107 -8.60918e-05 0.707107" mass="7.293" diaginertia="2.9595 2.9544 0.0139998"/>
+          <joint name="joint_2" range="-1.48 4.62" actuatorfrcrange="-184.2225 184.2225" damping="4.0"/>
+          <geom class="visual" mesh="Link2" material="jaka_body_mat"/>
+          <geom class="collision" mesh="Link2"/>
+
+          <body name="Link3" pos="0.43 0 0">
+            <inertial pos="0.293 0 0.0015" quat="0 0.717125 0 0.696945" mass="1.707" diaginertia="0.0300228 0.03 0.00197716"/>
+            <joint name="joint_3" range="-3.05 3.05" actuatorfrcrange="-184.2225 184.2225"/>
+            <geom class="visual" mesh="Link3" material="jaka_body_mat"/>
+            <geom class="collision" mesh="Link3"/>
+
+            <body name="Link4" pos="0.3685 -1.185e-05 -0.114">
+              <inertial pos="0 0.0012 0" quat="0.5 0.5 -0.5 0.5" mass="1.184" diaginertia="0.0013 0.001269 0.001"/>
+              <joint name="joint_4" range="-1.48 4.62" actuatorfrcrange="-30.1889 30.1889" damping="1.0"/>
+              <geom class="visual" mesh="Link4" material="jaka_body_mat"/>
+              <geom class="collision" mesh="Link4"/>
+
+              <body name="Link5" pos="0 -0.1135 0" quat="0.707105 0.707108 0 0">
+                <inertial pos="0.0008 0.001 0.00023" quat="0.5 0.5 -0.5 0.5" mass="1.228" diaginertia="0.0016 0.001577 0.001139"/>
+                <joint name="joint_5" range="-6.28 6.28" actuatorfrcrange="-30.1889 30.1889" damping="1.0"/>
+                <geom class="visual" mesh="Link5" material="jaka_body_mat"/>
+                <geom class="collision" mesh="Link5"/>
+
+                <body name="Link6" pos="0 0.107 0" quat="0.707105 -0.707108 0 0">
+                  <inertial pos="0 0 -0.0016" quat="0.5 0.5 -0.5 0.5" mass="0.289" diaginertia="0.000256 0.000156 0.00015"/>
+                  <joint name="joint_6" range="-6.28 6.28" actuatorfrcrange="-30.1889 30.1889" damping="0.6"/>
+                  <geom class="visual" mesh="Link6" material="jaka_flange_mat"/>
+                  <geom class="collision" mesh="Link6"/>
+
+                  <!-- ISO Flange center (+Z points outward from flange) -->
+                  <site name="ee_site" pos="0 0 0" size="0.008" rgba="0.95 0.35 0.15 0.85"/>
+                  <!-- Grasp TCP centered between fingertip pads (20 mm from fingertip end z=0.135) -->
+                  <site name="grasp_site" pos="0 0 0.115" size="0.008" rgba="0.10 0.90 0.40 0.85"/>
+
+                  <!-- Eye-in-Hand Intel RealSense D435 mounting & optical camera -->
+                  <geom name="d435_bracket" type="box" pos="0 -0.036 0.008" size="0.016 0.022 0.005" material="gripper_base_mat" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_housing" type="box" pos="0 -0.068 0.018" size="0.045 0.0125 0.0125" material="d435_body_mat" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_front_glass" type="box" pos="0 -0.068 0.0306" size="0.042 0.0105 0.0008" material="d435_front_mat" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_lens_rgb" type="cylinder" pos="0.018 -0.068 0.0312" size="0.005 0.0008" material="d435_lens_mat" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_lens_ir_l" type="cylinder" pos="-0.025 -0.068 0.0312" size="0.0055 0.0008" material="d435_lens_mat" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_lens_ir_r" type="cylinder" pos="0.0 -0.068 0.0312" size="0.0055 0.0008" material="d435_lens_mat" contype="0" conaffinity="0" density="0"/>
+                  <camera name="d435_cam" pos="0 -0.068 0.032" xyaxes="1 0 0 0 -1 0" fovy="58"/>
+
+                  <!-- Parallel Two-Finger Gripper -->
+                  <body name="gripper_base" pos="0 0 0.025">
+                    <inertial pos="0 0 0" mass="0.18" diaginertia="0.0002 0.0002 0.0002"/>
+                    <geom name="gripper_base_geom" type="box" size="0.038 0.022 0.025" material="gripper_base_mat" contype="1" conaffinity="1"/>
+                  </body>
+
+                  <body name="left_finger" pos="0 0 0.050">
+                    <inertial pos="-0.006 0 0.0425" mass="0.05" diaginertia="0.00004 0.00004 0.00001"/>
+                    <joint name="finger_left_joint" type="slide" axis="-1 0 0" range="0.0 0.0425" damping="8.0" armature="0.02"/>
+                    <geom name="left_finger_geom" type="box" pos="-0.0075 0 0.0425" size="0.0045 0.014 0.0425" material="gripper_finger_mat" contype="1" conaffinity="1"/>
+                    <geom name="left_pad_geom" type="box" pos="-0.0015 0 0.065" size="0.0015 0.013 0.020" material="gripper_pad_mat" condim="4" friction="1.8 0.02 0.005" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                  </body>
+
+                  <body name="right_finger" pos="0 0 0.050">
+                    <inertial pos="0.006 0 0.0425" mass="0.05" diaginertia="0.00004 0.00004 0.00001"/>
+                    <joint name="finger_right_joint" type="slide" axis="1 0 0" range="0.0 0.0425" damping="8.0" armature="0.02"/>
+                    <geom name="right_finger_geom" type="box" pos="0.0075 0 0.0425" size="0.0045 0.014 0.0425" material="gripper_finger_mat" contype="1" conaffinity="1"/>
+                    <geom name="right_pad_geom" type="box" pos="0.0015 0 0.065" size="0.0015 0.013 0.020" material="gripper_pad_mat" condim="4" friction="1.8 0.02 0.005" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <equality>
+    <joint joint1="finger_left_joint" joint2="finger_right_joint" polycoef="0 1 0 0 0"/>
+  </equality>
+
+  <contact>
+    <exclude body1="link0" body2="Link1"/>
+    <exclude body1="Link6" body2="gripper_base"/>
+    <exclude body1="Link6" body2="left_finger"/>
+    <exclude body1="Link6" body2="right_finger"/>
+    <exclude body1="gripper_base" body2="left_finger"/>
+    <exclude body1="gripper_base" body2="right_finger"/>
+  </contact>
+
+  <actuator>
+    <position class="jaka_zu5" name="act_1" joint="joint_1" ctrlrange="-6.28 6.28" kp="600" kv="60"/>
+    <position class="jaka_zu5" name="act_2" joint="joint_2" ctrlrange="-1.48 4.62" kp="950" kv="115"/>
+    <position class="jaka_zu5" name="act_3" joint="joint_3" ctrlrange="-3.05 3.05" kp="550" kv="55"/>
+    <position class="jaka_zu5" name="act_4" joint="joint_4" ctrlrange="-1.48 4.62" kp="200" kv="18"/>
+    <position class="jaka_zu5" name="act_5" joint="joint_5" ctrlrange="-6.28 6.28" kp="180" kv="16"/>
+    <position class="jaka_zu5" name="act_6" joint="joint_6" ctrlrange="-6.28 6.28" kp="120" kv="10"/>
+    <position name="act_finger_left" joint="finger_left_joint" ctrlrange="0.0 0.0425" kp="350" kv="30" forcerange="-50 50"/>
+    <position name="act_finger_right" joint="finger_right_joint" ctrlrange="0.0 0.0425" kp="350" kv="30" forcerange="-50 50"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="0 1.25 -1.20 1.52 1.5708 0 0.0425 0.0425" ctrl="0 1.25 -1.20 1.52 1.5708 0 0.0425 0.0425"/>
+  </keyframe>
+</mujoco>
