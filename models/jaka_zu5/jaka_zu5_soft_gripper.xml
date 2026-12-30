@@ -90,7 +90,18 @@
                   <site name="flange_site" pos="0 0 0" size="0.006" rgba="0.6 0.6 0.6 0.4"/>
                   <!-- Arm IK Grasp Center TCP (decoupled from gripper rotary spin) -->
                   <site name="ee_site" pos="0 0 0.095" size="0.008" rgba="0.95 0.35 0.15 0.85"/>
-                  <camera name="wrist_cam" pos="0 -0.072 0.010" xyaxes="1 0 0 0 -0.96 0.28"/>
+                  <camera name="wrist_cam" pos="0 -0.072 0.033" xyaxes="1 0 0 0 -0.96 0.28"/>
+
+                  <!-- Fixed flange mount, clear of the rotating fingers. Visual geometry only. -->
+                  <geom name="d435_bracket" type="box" pos="0 -0.054 0.007" size="0.015 0.024 0.005"
+                        material="gripper_hub_mat" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_housing" type="box" pos="0 -0.085 0.018" size="0.045 0.0125 0.0125"
+                        rgba="0.72 0.75 0.79 1" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_front_glass" type="box" pos="0 -0.085 0.031" size="0.042 0.0105 0.0008"
+                        rgba="0.07 0.08 0.10 1" contype="0" conaffinity="0" density="0"/>
+                  <geom name="d435_lens" type="cylinder" pos="0 -0.085 0.032" size="0.0055 0.0008"
+                        rgba="0.12 0.18 0.32 1" contype="0" conaffinity="0" density="0"/>
+                  <camera name="d435_cam" pos="0 -0.085 0.033" xyaxes="1 0 0 0 -1 0" fovy="58"/>
 
                   <!-- Rotary Stator Collar mounted to Link6 flange -->
                   <geom name="gripper_stator" type="cylinder" size="0.035 0.009" pos="0 0 0.009"

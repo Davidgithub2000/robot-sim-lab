@@ -1,4 +1,4 @@
-"""RGB-D vision perception and 4-DOF tabletop grasp pose estimation."""
+"""RGB-D tabletop perception for parallel and three-finger grippers."""
 
 from __future__ import annotations
 
@@ -34,6 +34,67 @@ def segment_red_object(rgb: np.ndarray) -> np.ndarray:
     g = rgb_i[..., 1]
     b = rgb_i[..., 2]
     return (r > 110) & ((r - g) > 45) & ((r - b) > 45)
+
+
+@dataclass
+class FruitEstimate:
+    """Sphere fitted to visible fruit pixels. All distances are in meters."""
+
+    position_world: np.ndarray
+    radius: float
+    fit_rmse: float
+    mask: np.ndarray
+
+
+def detect_fruit_center(
+    frame: RGBDFrame,
+    t_world_cam: np.ndarray,
+    table_z: float = 0.0,
+    mask_fn: Callable[[np.ndarray], np.ndarray] = segment_red_object,
+) -> FruitEstimate | None:
+    """Locate one red, approximately spherical fruit resting on the table.
+
+    Fit the visible cap, not its centroid. Reject missing or inconsistent depth
+    and require a sphere that fits the three-finger gripper and touches the table.
+    """
+    mask = mask_fn(frame.rgb)
+    points, uv = frame.intrinsics.unproject(frame.depth, mask=mask)
+    points = transform_points(points, t_world_cam)
+    above = (points[:, 2] > table_z + 0.004) & (points[:, 2] < table_z + 0.09)
+    points, uv = points[above], uv[above]
+    if len(points) < 80:
+        return None
+
+    # Reject isolated color matches, then trim depth discontinuities at the rim.
+    near = np.linalg.norm(points - np.median(points, axis=0), axis=1) < 0.08
+    for iteration in range(2):
+        xyz = points[near]
+        if len(xyz) < max(80, 0.65 * len(points)):
+            return None
+        origin = xyz.mean(axis=0)
+        p = xyz - origin
+        # 2 p.c + (r² - c.c) = p.p for a sphere centered at c relative to origin.
+        system = np.column_stack((2 * p, np.ones(len(p))))
+        fit, _, rank, _ = np.linalg.lstsq(system, np.sum(p * p, axis=1), rcond=None)
+        radius_sq = fit[3] + fit[:3] @ fit[:3]
+        if rank < 4 or radius_sq <= 0:
+            return None
+        center = origin + fit[:3]
+        radius = float(np.sqrt(radius_sq))
+        residual = np.linalg.norm(points - center, axis=1) - radius
+        if iteration == 0:
+            near = np.abs(residual) < 0.0025
+
+    rmse = float(np.sqrt(np.mean(residual[near] ** 2)))
+    if not 0.020 <= radius <= 0.036 or rmse > 0.0015:
+        return None
+    if abs(center[2] - table_z - radius) > 0.004:
+        return None
+    if np.min(np.ptp(xyz[:, :2], axis=0)) < 1.2 * radius:
+        return None
+    inliers = np.zeros(frame.depth.shape, dtype=bool)
+    inliers[uv[near, 1], uv[near, 0]] = True
+    return FruitEstimate(center, radius, rmse, inliers)
 
 
 def detect_target_grasp_pose(

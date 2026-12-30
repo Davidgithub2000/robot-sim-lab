@@ -1,8 +1,8 @@
 # Robot Sim Lab (`robot-sim-lab`)
 
-基于 **MuJoCo + Python** 的机械臂仿真实验室。JAKA Zu 5 支持裸臂位姿控制、D435 引导的二指物块抓放，以及三指柔性夹爪的果实包络抓取与旋转。
+基于 **MuJoCo + Python** 的机械臂仿真实验室。JAKA Zu 5 支持裸臂位姿控制，以及腕部 D435 引导的二指物块抓放和三指果实抓取、旋转与放置。
 
-Simulate a JAKA Zu 5 arm with 6-DOF pose IK, a D435-guided parallel gripper, or a rotary three-finger soft gripper.
+Simulate a JAKA Zu 5 arm with 6-DOF pose IK and D435-guided grasping with either a parallel or rotary three-finger soft gripper.
 
 ![JAKA Zu 5 MuJoCo Simulation](docs/jaka_zu5_preview.png)
 
@@ -16,7 +16,7 @@ robot-sim-lab/
 │   ├── jaka_zu5/                 # 节卡 JAKA Zu 5 真实 6 轴协作机械臂原生 MJCF 模型
 │   │   ├── jaka_zu5.xml          # 独立机械臂模型（基座位于世界原点，含真实惯量与 STL 网格）
 │   │   ├── jaka_zu5_d435_gripper.xml # JAKA Zu 5 + Eye-in-Hand RealSense D435 + 平行二指夹爪
-│   │   ├── jaka_zu5_soft_gripper.xml # JAKA Zu 5 + 可旋转三指柔性夹爪
+│   │   ├── jaka_zu5_soft_gripper.xml # JAKA Zu 5 + D435 + 可旋转三指柔性夹爪
 │   │   ├── scene.xml             # JAKA Zu 5 实验室桌面工作台 + 待抓取物块 + 多相机场景
 │   │   ├── scene_d435_grasp.xml  # D435 视觉引导桌面抓取与放置场景
 │   │   ├── scene_soft_grasp.xml  # 三指抓取、旋转和放置球形果实
@@ -28,9 +28,10 @@ robot-sim-lab/
 │       ├── controllers.py        # 3D 位置与 6-DOF 完整位姿（位置 + SO(3) 姿态）阻尼最小二乘 IK
 │       ├── env.py                # 通用 6-DOF 机械臂 MuJoCo 物理仿真环境封装
 │       ├── jaka_zu5.py           # JAKA Zu 5 专用仿真环境 JakaZu5Env 与垂直向下法兰姿态工具
+│       ├── jaka_zu5_d435.py      # 两种夹爪共用的腕部相机、手眼变换和定位控制
 │       ├── jaka_zu5_grasp.py     # JAKA Zu 5 视觉抓取环境 JakaZu5GraspEnv（D435 + 二指夹爪）
 │       ├── jaka_zu5_soft_grasp.py # 三指柔性夹爪环境 JakaZu5SoftGraspEnv
-│       └── vision.py             # RGB-D 分割、反投影与 2D PCA / OBB 4-DOF 抓取位姿估计
+│       └── vision.py             # RGB-D 分割、反投影、球面拟合与物块位姿估计
 ├── examples/
 │   ├── grasp_demo.py             # 选择二指（two）或三指（three）
 │   ├── jaka_zu5_soft_grasp_demo.py # 三指抓取与轴向旋转示例
@@ -38,6 +39,7 @@ robot-sim-lab/
 │   ├── jaka_zu5_pose_demo.py     # JAKA Zu 5 保持末端垂直向下的三维圆周轨迹与预抓取悬停示例
 │   └── ik_trajectory_demo.py     # 基础多航点三维位置闭环逆运动学跟踪示例
 ├── tests/
+│   ├── test_soft_d435.py         # 三指手眼变换、果心定位、异常深度和端到端抓放
 │   ├── test_jaka_zu5_soft_grasp.py # 三指抓取、旋转及两种夹爪的控制隔离测试
 │   ├── test_d435_vision_grasp.py # D435 相机、手眼坐标变换、4-DOF 视觉估计与闭环抓取测试
 │   ├── test_jaka_zu5.py          # JAKA Zu 5 模型编译、零自碰撞与 6-DOF 位姿 IK 精度测试
@@ -79,7 +81,7 @@ python examples/grasp_demo.py three --save-gallery outputs/soft_grasp
 | 模式 | Python 环境 | 目标定位 | 控制参数 |
 | --- | --- | --- | --- |
 | `two` 二指平行夹爪 | `JakaZu5GraspEnv` | 腕部 D435 模拟 RGB-D 图像估计物块位置与偏航角 | `opening=1` 全开，`0` 闭合 |
-| `three` 三指柔性夹爪 | `JakaZu5SoftGraspEnv` | 从仿真场景读取球形果实初始位置 | `close=1` 闭合，`0` 张开，`rot_rad` 控制自旋角度 |
+| `three` 三指柔性夹爪 | `JakaZu5SoftGraspEnv` | 腕部 D435 模拟 RGB-D 点云拟合果心与半径 | `close=1` 闭合，`0` 张开，`rot_rad` 控制自旋角度 |
 
 两种夹爪使用独立场景，无需切换 Git 分支或改写 XML。原有两个独立脚本仍可运行。裸臂环境继续使用 `JakaZu5Env`。
 
@@ -123,15 +125,24 @@ with HardwareRealSenseD435(width=640, height=480, fps=30) as cam:
     candidate = detect_target_grasp_pose(frame, t_world_cam_calibrated)
 ```
 
-### 5. 三指柔性夹爪抓取与旋转 | Soft Gripper Demo
+### 5. D435 三指柔性夹爪视觉抓取 | Vision-Guided Soft Gripper
 
 ![三指柔性夹爪仿真](docs/jaka_zu5_soft_preview.png)
 
 ```bash
-python examples/jaka_zu5_soft_grasp_demo.py --save-gallery outputs/soft_grasp --save-plot outputs/soft_grasp_tracking.png
+# 实时查看单次抓取
+python examples/grasp_demo.py three --viewer
+# 指定果实初始位置（米），保存视觉定位图、四张抓取截图和运动曲线
+python examples/grasp_demo.py three --fruit-x 0.51 --fruit-y -0.19 --save-gallery outputs/soft_grasp --save-plot outputs/soft_grasp_tracking.png
+# 在 x = 0.48–0.62 m、y = -0.22 至 -0.10 m 的桌面区域内随机放置果实
+python examples/grasp_demo.py three --randomize --episodes 50 --seed 42 --depth-noise 0.002
 ```
 
-三指夹爪通过肌腱驱动九个指节包络球形果实，提升后绕夹爪轴旋转 120°，再移动至放置区松开。示例可导出四个阶段的截图和运动曲线。该场景尚未接入 D435 视觉定位。
+机械臂先到固定观察位，采集一帧对齐的 RGB-D 图像。程序分割红色区域，将有效深度反投影到相机坐标系，再通过法兰正运动学和手眼外参转换到世界坐标系。`detect_fruit_center` 对可见果面拟合球心和半径，剔除离群点后再拟合一次。示例将控制点设在估计果心上方 8 mm，随后闭合、提升、旋转 120°、放置并松开。初始位置参数只用于布置场景，仿真真值用于评估和绘图。
+
+当前示例面向水平桌面上的单个静止红色球形果实。有效深度不足、球面拟合不可靠或果心超出抓取区时，机械臂停在观察位并报告失败。深度噪声标准差为 `depth_noise × depth²`，深度单位为米。多轮运行只保存第一轮图片，任一轮失败时脚本返回非零退出码。
+
+示例以仿真果心高度和姿态评估抓取。提升后与旋转后的高度均需超过 180 mm，旋转角与目标相差小于 10°，松开后水平落点偏差小于 25 mm，且果心高度与估计半径相差小于 5 mm。
 
 ### 6. 运行全部单元测试 | Run Tests
 
@@ -146,7 +157,7 @@ pytest -v
 - [x] **6-DOF 通用机械臂基础仿真环境**：MJCF 建模、重力补偿与阻尼最小二乘闭环 IK 控制
 - [x] **接入真实 JAKA Zu 5 协作机械臂模型**：官方 URDF/STL 转原生 MJCF + 6-DOF 完整位姿（位置+姿态）闭环控制
 - [x] **二指平行夹爪集成与物块抓取（Pick & Place）**：在 JAKA Zu 5 末端法兰挂载对称二指平行夹爪，实现桌面物块精准抓取与放置闭环
-- [x] **三指柔性夹爪** 支持球形果实的包络抓取、提升、轴向旋转与放置
+- [x] **三指柔性夹爪** 支持 D435 果心定位、包络抓取、提升、轴向旋转与放置
 - [x] **腕部相机与深度视觉仿真（Eye-in-Hand RealSense D435）**：抽象统一 `RGBDCamera` 接口（`SimRealSenseD435` / `HardwareRealSenseD435`），实现手眼坐标变换、深度反投影与 4-DOF 视觉引导抓取
 - [ ] **接入 Unitree G1 人形机器人与 Gymnasium RL 环境**：支持全身姿态控制与强化学习策略训练
 

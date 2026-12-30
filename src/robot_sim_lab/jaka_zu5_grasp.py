@@ -8,18 +8,8 @@ from typing import Callable, Sequence
 import mujoco
 import numpy as np
 
-from robot_sim_lab.camera import (
-    RGBDFrame,
-    SimRealSenseD435,
-    compute_world_to_camera_eye_in_hand,
-    make_transform,
-)
-from robot_sim_lab.controllers import rotation_error_world
-from robot_sim_lab.jaka_zu5 import (
-    JAKA_ZU5_DIR,
-    JakaZu5Env,
-    top_down_flange_orientation,
-)
+from robot_sim_lab.jaka_zu5 import JAKA_ZU5_DIR
+from robot_sim_lab.jaka_zu5_d435 import JakaZu5D435Env
 
 JAKA_ZU5_D435_GRIPPER_MODEL_PATH = JAKA_ZU5_DIR / "jaka_zu5_d435_gripper.xml"
 JAKA_ZU5_D435_GRASP_SCENE_PATH = JAKA_ZU5_DIR / "scene_d435_grasp.xml"
@@ -37,7 +27,7 @@ DEFAULT_BLOCK_XY = (0.56, -0.14)
 DEFAULT_BLOCK_Z = 0.020
 
 
-class JakaZu5GraspEnv(JakaZu5Env):
+class JakaZu5GraspEnv(JakaZu5D435Env):
     """JAKA Zu 5 environment equipped with Eye-in-Hand RealSense D435 and parallel gripper."""
 
     def __init__(
@@ -52,14 +42,13 @@ class JakaZu5GraspEnv(JakaZu5Env):
         super().__init__(
             model_path=model_path,
             ee_site_name="grasp_site",
+            flange_site_name="ee_site",
+            camera_width=camera_width,
+            camera_height=camera_height,
+            depth_noise_scale=depth_noise_scale,
+            seed=seed,
             gravity_compensation=gravity_compensation,
         )
-
-        self.flange_site_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_SITE, "ee_site"
-        )
-        if self.flange_site_id < 0:
-            raise ValueError("Flange site 'ee_site' not found in model.")
 
         gripper_jids = [
             mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, name)
@@ -91,18 +80,6 @@ class JakaZu5GraspEnv(JakaZu5Env):
             int(self.model.jnt_dofadr[block_jid]) if block_jid >= 0 else -1
         )
 
-        self.camera = SimRealSenseD435(
-            model=self.model,
-            data=self.data,
-            camera_name="d435_cam",
-            width=camera_width,
-            height=camera_height,
-            depth_noise_scale=depth_noise_scale,
-            seed=seed,
-        )
-        self._t_flange_cam = self.camera.get_flange_to_camera_extrinsics(
-            self.flange_site_id
-        )
         self.reset()
 
     def reset(
@@ -140,28 +117,6 @@ class JakaZu5GraspEnv(JakaZu5Env):
         mujoco.mj_forward(self.model, self.data)
         return self.get_obs()
 
-    def get_flange_pose(self) -> np.ndarray:
-        """Return 4x4 ``T_world_flange`` transform from robot forward kinematics."""
-        mujoco.mj_kinematics(self.model, self.data)
-        return make_transform(
-            self.data.site_xmat[self.flange_site_id],
-            self.data.site_xpos[self.flange_site_id],
-        )
-
-    def get_eye_in_hand_extrinsics(self) -> np.ndarray:
-        """Return calibrated rigid 4x4 ``T_flange_cam_opt`` extrinsics."""
-        return self._t_flange_cam.copy()
-
-    def get_camera_world_pose_from_fk(self) -> np.ndarray:
-        """Compute 4x4 ``T_world_cam_opt`` via flange FK and calibrated extrinsics."""
-        return compute_world_to_camera_eye_in_hand(
-            self.get_flange_pose(), self._t_flange_cam
-        )
-
-    def capture_rgbd(self) -> RGBDFrame:
-        """Capture an aligned RGB-D frame from the wrist-mounted D435 camera."""
-        return self.camera.get_frame()
-
     def set_gripper(self, opening: float) -> None:
         """Set normalized gripper opening in ``[0.0, 1.0]`` (0=closed, 1=fully open)."""
         clipped = float(np.clip(opening, 0.0, 1.0))
@@ -189,47 +144,6 @@ class JakaZu5GraspEnv(JakaZu5Env):
                 on_step()
         return obs
 
-    def move_to_pose(
-        self,
-        target_pos: Sequence[float],
-        yaw: float = 0.0,
-        steps: int = 320,
-        pos_tol: float = 0.004,
-        rot_tol_deg: float = 1.5,
-        rot_weight: float = 0.5,
-        damping: float = 0.04,
-        max_delta: float = 0.08,
-        n_substeps: int = 5,
-        on_step: Callable[[], None] | None = None,
-    ) -> dict[str, np.ndarray]:
-        """Move ``grasp_site`` smoothly to top-down ``(target_pos, yaw)`` using 6-DOF Pose IK."""
-        target = np.asarray(target_pos, dtype=np.float64).reshape(3)
-        target_mat = top_down_flange_orientation(yaw=yaw)
-        obs = self.get_obs()
-        settled = 0
-        for _ in range(steps):
-            obs = self.step_pose_ik(
-                target_pos=target,
-                target_mat=target_mat,
-                rot_weight=rot_weight,
-                damping=damping,
-                max_delta=max_delta,
-                n_substeps=n_substeps,
-            )
-            if on_step is not None:
-                on_step()
-            pos_err = float(np.linalg.norm(target - obs["ee_pos"]))
-            rot_err_deg = float(
-                np.rad2deg(np.linalg.norm(rotation_error_world(obs["ee_mat"], target_mat)))
-            )
-            if pos_err <= pos_tol and rot_err_deg <= rot_tol_deg:
-                settled += 1
-                if settled >= 6:
-                    break
-            else:
-                settled = 0
-        return obs
-
     def get_target_block_pose(self) -> tuple[np.ndarray, float]:
         """Return ground-truth ``(pos_xyz, yaw_rad)`` of ``target_block`` for evaluation."""
         if self.target_freejoint_qpos_adr < 0:
@@ -242,7 +156,3 @@ class JakaZu5GraspEnv(JakaZu5Env):
         mat_3x3 = mat.reshape(3, 3)
         yaw = float(np.arctan2(mat_3x3[1, 0], mat_3x3[0, 0]))
         return pos, yaw
-
-    def close(self) -> None:
-        self.camera.close()
-        super().close()

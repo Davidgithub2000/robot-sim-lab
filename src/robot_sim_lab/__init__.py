@@ -42,7 +42,9 @@ from robot_sim_lab.jaka_zu5_soft_grasp import (
     JakaZu5SoftGraspEnv,
 )
 from robot_sim_lab.vision import (
+    FruitEstimate,
     GraspCandidate,
+    detect_fruit_center,
     detect_target_grasp_pose,
     segment_red_object,
     wrap_yaw_symmetric,
@@ -52,6 +54,7 @@ __all__ = [
     "ArmSimEnv",
     "CameraIntrinsics",
     "DEFAULT_ARM_MODEL_PATH",
+    "FruitEstimate",
     "GraspCandidate",
     "HardwareRealSenseD435",
     "JAKA_ZU5_D435_GRASP_SCENE_PATH",
@@ -70,6 +73,7 @@ __all__ = [
     "compute_world_to_camera_eye_in_hand",
     "damped_least_squares_ik",
     "damped_least_squares_pose_ik",
+    "detect_fruit_center",
     "detect_target_grasp_pose",
     "invert_transform",
     "make_transform",

@@ -8,7 +8,8 @@ from typing import Any, Sequence
 import mujoco
 import numpy as np
 
-from robot_sim_lab.jaka_zu5 import JAKA_ZU5_DIR, JakaZu5Env
+from robot_sim_lab.jaka_zu5 import JAKA_ZU5_DIR
+from robot_sim_lab.jaka_zu5_d435 import JakaZu5D435Env
 
 JAKA_ZU5_SOFT_GRIPPER_MODEL_PATH = JAKA_ZU5_DIR / "jaka_zu5_soft_gripper.xml"
 JAKA_ZU5_SOFT_GRASP_SCENE_PATH = JAKA_ZU5_DIR / "scene_soft_grasp.xml"
@@ -21,15 +22,29 @@ TENDON_CTRL_OPEN = -0.15
 TENDON_CTRL_CLOSED = 1.45
 
 
-class JakaZu5SoftGraspEnv(JakaZu5Env):
+class JakaZu5SoftGraspEnv(JakaZu5D435Env):
     """JAKA Zu 5 with three tendon-driven fingers and an independent rotary hub."""
 
     def __init__(
         self,
         model_path: str | Path = JAKA_ZU5_SOFT_GRASP_SCENE_PATH,
         gravity_compensation: bool = True,
+        *,
+        camera_width: int = 640,
+        camera_height: int = 480,
+        depth_noise_scale: float = 0.0,
+        seed: int | None = None,
     ) -> None:
-        super().__init__(model_path=model_path, gravity_compensation=gravity_compensation)
+        super().__init__(
+            model_path=model_path,
+            ee_site_name="ee_site",
+            flange_site_name="flange_site",
+            gravity_compensation=gravity_compensation,
+            camera_width=camera_width,
+            camera_height=camera_height,
+            depth_noise_scale=depth_noise_scale,
+            seed=seed,
+        )
 
     def _bind_gripper_handles(self) -> None:
         # Named access fails early if a different gripper XML is supplied.
@@ -49,6 +64,7 @@ class JakaZu5SoftGraspEnv(JakaZu5Env):
         target_pos: Sequence[float] | None = None,
         gripper_close: float = 0.0,
         gripper_rot: float = 0.0,
+        fruit_xy: Sequence[float] | None = None,
     ) -> dict[str, Any]:
         # ArmSimEnv invokes reset during construction, once the model is loaded.
         if not hasattr(self, "finger_qpos_ids"):
@@ -58,6 +74,9 @@ class JakaZu5SoftGraspEnv(JakaZu5Env):
         self.set_gripper(close=gripper_close, rot_rad=gripper_rot)
         self.data.qpos[self.gripper_rot_qpos_id] = self.data.ctrl[self.gripper_rot_act_id]
         self.data.qpos[self.finger_qpos_ids] = SOFT_FINGER_OPEN_QPOS
+        if fruit_xy is not None:
+            # Scene initialization only. The controller must locate the fruit from RGB-D.
+            self.data.joint("fruit_free").qpos[:2] = np.asarray(fruit_xy).reshape(2)
         mujoco.mj_forward(self.model, self.data)
         return self.get_obs()
 

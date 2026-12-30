@@ -5,8 +5,11 @@ import argparse
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("gripper", choices=("two", "three"),
-                        help="two: D435 parallel gripper, three: rotary soft gripper")
+    parser.add_argument(
+        "gripper",
+        choices=("two", "three"),
+        help="D435-guided grasp with a parallel (two) or rotary soft (three) gripper",
+    )
     parser.add_argument("options", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 

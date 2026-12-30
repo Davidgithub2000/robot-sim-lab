@@ -8,7 +8,9 @@
 | 二指 | `jaka_zu5_d435_gripper.xml` | `scene_d435_grasp.xml` | `grasp_site` 两指间抓取中心 |
 | 三指 | `jaka_zu5_soft_gripper.xml` | `scene_soft_grasp.xml` | `ee_site` 包络中心，姿态与夹爪自旋解耦 |
 
-二指场景用 `d435_cam` 观测 `target_block`。三指场景通过 `flange_site` 读取法兰位姿，通过 `gripper_tcp_site` 读取随夹爪自旋的位姿，操作目标为 `target_fruit`。
+两套夹爪均用 `d435_cam` 采集 RGB-D。二指场景以 `ee_site` 为法兰参考，观测 `target_block`。三指场景以 `flange_site` 为法兰参考，观测 `target_fruit`，通过 `gripper_tcp_site` 读取随夹爪自旋的位姿。
+
+三指模型的相机固定在 `Link6` 上。仿真光心在法兰坐标系中的位置为 `(0, -85, 33) mm`，抓取中心位于 `(0, 0, 95) mm`。相机不随夹爪自旋。支架和外壳只用于显示，未计入额外质量和碰撞。外参取自仿真模型，实体安装需要重新标定。
 
 ## 机械结构与物理特性
 
