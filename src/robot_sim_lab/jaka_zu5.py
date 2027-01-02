@@ -58,7 +58,7 @@ class JakaZu5Env(ArmSimEnv):
 
     def __init__(
         self,
-        model_path: str | Path = JAKA_ZU5_SCENE_PATH,
+        model_path: str | Path | object = JAKA_ZU5_SCENE_PATH,
         ee_site_name: str = "ee_site",
         gravity_compensation: bool = True,
     ) -> None:

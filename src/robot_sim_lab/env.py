@@ -9,6 +9,8 @@ import mujoco
 import numpy as np
 
 from robot_sim_lab.controllers import (
+    QPIKConstraints,
+    constrained_qp_pose_ik,
     damped_least_squares_ik,
     damped_least_squares_pose_ik,
 )
@@ -43,15 +45,22 @@ class ArmSimEnv:
 
     def __init__(
         self,
-        model_path: str | Path = DEFAULT_ARM_MODEL_PATH,
+        model_path: str | Path | mujoco.MjSpec | mujoco.MjModel = DEFAULT_ARM_MODEL_PATH,
         ee_site_name: str = "ee_site",
         joint_names: Sequence[str] = ARM_JOINT_NAMES,
         actuator_names: Sequence[str] = ARM_ACTUATOR_NAMES,
         home_qpos: Sequence[float] = DEFAULT_HOME_QPOS,
         gravity_compensation: bool = True,
     ) -> None:
-        self.model_path = Path(model_path)
-        self.model = mujoco.MjModel.from_xml_path(str(self.model_path))
+        if isinstance(model_path, mujoco.MjModel):
+            self.model_path = Path("<in-memory-MjModel>")
+            self.model = model_path
+        elif isinstance(model_path, mujoco.MjSpec):
+            self.model_path = Path("<composed-MjSpec>")
+            self.model = model_path.compile()
+        else:
+            self.model_path = Path(model_path)
+            self.model = mujoco.MjModel.from_xml_path(str(self.model_path))
         self.data = mujoco.MjData(self.model)
         self.gravity_compensation = gravity_compensation
         self.default_home_qpos = np.asarray(home_qpos, dtype=np.float64)
@@ -217,6 +226,37 @@ class ArmSimEnv:
             rot_weight=rot_weight,
             damping=damping,
             max_delta=max_delta,
+        )
+        q_cmd = self.get_qpos() + dq
+        return self.step(q_cmd, n_substeps=n_substeps)
+
+    def step_qp_pose_ik(
+        self,
+        target_pos: Sequence[float],
+        target_mat: np.ndarray | None = None,
+        *,
+        rot_weight: float = 0.5,
+        damping: float = 0.05,
+        max_delta: float = 0.08,
+        n_substeps: int = 5,
+        constraints: QPIKConstraints | None = None,
+    ) -> dict[str, np.ndarray]:
+        """Compute one safety-constrained QP-IK step (limits + Z-floor + obstacle avoidance)."""
+        target = np.asarray(target_pos, dtype=np.float64).reshape(3)
+        self.set_target_marker(target)
+        dq = constrained_qp_pose_ik(
+            model=self.model,
+            data=self.data,
+            site_id=self.ee_site_id,
+            qpos_ids=self.arm_qpos_ids,
+            dof_ids=self.arm_dof_ids,
+            joint_limits=self.joint_limits,
+            target_pos=target,
+            target_mat=target_mat,
+            rot_weight=rot_weight,
+            damping=damping,
+            max_delta=max_delta,
+            constraints=constraints,
         )
         q_cmd = self.get_qpos() + dq
         return self.step(q_cmd, n_substeps=n_substeps)

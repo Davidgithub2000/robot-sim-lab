@@ -1,0 +1,12 @@
+<mujoco>
+  <default class="jaka_zu5">
+    <joint axis="0 0 1" damping="2.0" armature="0.05"/>
+    <position kp="550" kv="55"/>
+    <default class="visual">
+      <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
+    </default>
+    <default class="collision">
+      <geom type="mesh" group="3"/>
+    </default>
+  </default>
+</mujoco>

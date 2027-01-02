@@ -27,35 +27,41 @@ class JakaZu5SoftGraspEnv(JakaZu5D435Env):
 
     def __init__(
         self,
-        model_path: str | Path = JAKA_ZU5_SOFT_GRASP_SCENE_PATH,
+        model_path: str | Path | mujoco.MjSpec | mujoco.MjModel = JAKA_ZU5_SOFT_GRASP_SCENE_PATH,
         gravity_compensation: bool = True,
         *,
+        tool_prefix: str = "",
         camera_width: int = 640,
         camera_height: int = 480,
         depth_noise_scale: float = 0.0,
         seed: int | None = None,
     ) -> None:
+        self._tool_prefix = tool_prefix
+        ee_site = f"{tool_prefix}grasp_site" if tool_prefix else "ee_site"
+        cam_name = f"{tool_prefix}d435_cam"
         super().__init__(
             model_path=model_path,
-            ee_site_name="ee_site",
+            ee_site_name=ee_site,
             flange_site_name="flange_site",
             gravity_compensation=gravity_compensation,
             camera_width=camera_width,
             camera_height=camera_height,
             depth_noise_scale=depth_noise_scale,
             seed=seed,
+            camera_name=cam_name,
         )
 
     def _bind_gripper_handles(self) -> None:
         # Named access fails early if a different gripper XML is supplied.
+        p = self._tool_prefix
         model = self.model
-        self.gripper_rot_qpos_id = model.joint("gripper_rot_joint").qposadr[0]
-        self.gripper_rot_act_id = model.actuator("act_gripper_rot").id
-        self.gripper_close_act_id = model.actuator("act_gripper_close").id
-        self.soft_tendon_id = model.tendon("soft_grasp_tendon").id
-        self.gripper_tcp_site_id = model.site("gripper_tcp_site").id
+        self.gripper_rot_qpos_id = model.joint(f"{p}gripper_rot_joint").qposadr[0]
+        self.gripper_rot_act_id = model.actuator(f"{p}act_gripper_rot").id
+        self.gripper_close_act_id = model.actuator(f"{p}act_gripper_close").id
+        self.soft_tendon_id = model.tendon(f"{p}soft_grasp_tendon").id
+        self.gripper_tcp_site_id = model.site(f"{p}gripper_tcp_site").id
         self.finger_qpos_ids = np.array(
-            [model.joint(name).qposadr[0] for name in SOFT_FINGER_JOINT_NAMES]
+            [model.joint(f"{p}{name}").qposadr[0] for name in SOFT_FINGER_JOINT_NAMES]
         )
 
     def reset(
@@ -153,4 +159,29 @@ class JakaZu5SoftGraspEnv(JakaZu5D435Env):
             damping=damping,
             max_delta=max_delta,
             n_substeps=n_substeps,
+        )
+
+    def step_qp_pose_ik(
+        self,
+        target_pos: Sequence[float],
+        target_mat: np.ndarray | None = None,
+        *,
+        rot_weight: float = 0.5,
+        damping: float = 0.05,
+        max_delta: float = 0.08,
+        n_substeps: int = 5,
+        constraints: Any = None,
+        gripper_close: float | None = None,
+        gripper_rot: float | None = None,
+    ) -> dict[str, Any]:
+        """Safety-constrained 6-DOF QP-IK step with simultaneous soft gripper closure & rotation."""
+        self.set_gripper(close=gripper_close, rot_rad=gripper_rot)
+        return super().step_qp_pose_ik(
+            target_pos=target_pos,
+            target_mat=target_mat,
+            rot_weight=rot_weight,
+            damping=damping,
+            max_delta=max_delta,
+            n_substeps=n_substeps,
+            constraints=constraints,
         )

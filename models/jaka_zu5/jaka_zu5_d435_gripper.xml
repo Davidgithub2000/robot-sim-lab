@@ -3,36 +3,17 @@
   <option timestep="0.002" integrator="implicitfast"/>
 
   <default>
-    <default class="jaka_zu5">
-      <joint axis="0 0 1" damping="2.0" armature="0.05"/>
-      <position kp="550" kv="55"/>
-      <default class="visual">
-        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
-      </default>
-      <default class="collision">
-        <geom type="mesh" group="3"/>
-      </default>
-    </default>
+    <include file="includes/arm_defaults.xml"/>
   </default>
 
   <asset>
-    <material name="jaka_base_mat" rgba="0.22 0.24 0.28 1" specular="0.5" shininess="0.6"/>
-    <material name="jaka_body_mat" rgba="0.93 0.94 0.96 1" specular="0.45" shininess="0.6"/>
-    <material name="jaka_flange_mat" rgba="0.26 0.29 0.34 1" specular="0.6" shininess="0.7"/>
+    <include file="includes/arm_assets.xml"/>
     <material name="d435_body_mat" rgba="0.72 0.75 0.79 1" specular="0.6" shininess="0.7"/>
     <material name="d435_front_mat" rgba="0.07 0.08 0.10 1" specular="0.8" shininess="0.9"/>
     <material name="d435_lens_mat" rgba="0.12 0.18 0.32 1" specular="0.9" shininess="0.95"/>
     <material name="gripper_base_mat" rgba="0.18 0.20 0.24 1" specular="0.4" shininess="0.5"/>
     <material name="gripper_finger_mat" rgba="0.56 0.59 0.64 1" specular="0.5" shininess="0.5"/>
     <material name="gripper_pad_mat" rgba="0.12 0.13 0.15 1" specular="0.1" shininess="0.2"/>
-
-    <mesh name="link0" file="link0.STL"/>
-    <mesh name="Link1" file="Link1.STL"/>
-    <mesh name="Link2" file="Link2.STL"/>
-    <mesh name="Link3" file="Link3.STL"/>
-    <mesh name="Link4" file="Link4.STL"/>
-    <mesh name="Link5" file="Link5.STL"/>
-    <mesh name="Link6" file="Link6.STL"/>
   </asset>
 
   <worldbody>
@@ -78,6 +59,7 @@
                   <geom class="collision" mesh="Link6"/>
 
                   <!-- ISO Flange center (+Z points outward from flange) -->
+                  <site name="flange_site" pos="0 0 0" size="0.006" rgba="0.6 0.6 0.6 0.4"/>
                   <site name="ee_site" pos="0 0 0" size="0.008" rgba="0.95 0.35 0.15 0.85"/>
                   <!-- Grasp TCP centered between fingertip pads (20 mm from fingertip end z=0.135) -->
                   <site name="grasp_site" pos="0 0 0.115" size="0.008" rgba="0.10 0.90 0.40 0.85"/>
@@ -133,12 +115,7 @@
   </contact>
 
   <actuator>
-    <position class="jaka_zu5" name="act_1" joint="joint_1" ctrlrange="-6.28 6.28" kp="600" kv="60"/>
-    <position class="jaka_zu5" name="act_2" joint="joint_2" ctrlrange="-1.48 4.62" kp="950" kv="115"/>
-    <position class="jaka_zu5" name="act_3" joint="joint_3" ctrlrange="-3.05 3.05" kp="550" kv="55"/>
-    <position class="jaka_zu5" name="act_4" joint="joint_4" ctrlrange="-1.48 4.62" kp="200" kv="18"/>
-    <position class="jaka_zu5" name="act_5" joint="joint_5" ctrlrange="-6.28 6.28" kp="180" kv="16"/>
-    <position class="jaka_zu5" name="act_6" joint="joint_6" ctrlrange="-6.28 6.28" kp="120" kv="10"/>
+    <include file="includes/arm_actuators.xml"/>
     <position name="act_finger_left" joint="finger_left_joint" ctrlrange="0.0 0.0425" kp="350" kv="30" forcerange="-50 50"/>
     <position name="act_finger_right" joint="finger_right_joint" ctrlrange="0.0 0.0425" kp="350" kv="30" forcerange="-50 50"/>
   </actuator>

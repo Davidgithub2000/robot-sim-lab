@@ -23,7 +23,7 @@ class JakaZu5D435Env(JakaZu5Env):
 
     def __init__(
         self,
-        model_path: str | Path,
+        model_path: str | Path | mujoco.MjSpec | mujoco.MjModel,
         *,
         ee_site_name: str,
         flange_site_name: str,
@@ -32,6 +32,7 @@ class JakaZu5D435Env(JakaZu5Env):
         camera_height: int,
         depth_noise_scale: float,
         seed: int | None,
+        camera_name: str = "d435_cam",
     ) -> None:
         super().__init__(
             model_path=model_path,
@@ -42,7 +43,7 @@ class JakaZu5D435Env(JakaZu5Env):
         self.camera = SimRealSenseD435(
             model=self.model,
             data=self.data,
-            camera_name="d435_cam",
+            camera_name=camera_name,
             width=camera_width,
             height=camera_height,
             depth_noise_scale=depth_noise_scale,
