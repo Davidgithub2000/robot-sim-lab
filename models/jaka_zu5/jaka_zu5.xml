@@ -3,30 +3,11 @@
   <option timestep="0.002" integrator="implicitfast"/>
 
   <default>
-    <default class="jaka_zu5">
-      <joint axis="0 0 1" damping="2.0" armature="0.05"/>
-      <position kp="550" kv="55"/>
-      <default class="visual">
-        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/>
-      </default>
-      <default class="collision">
-        <geom type="mesh" group="3"/>
-      </default>
-    </default>
+    <include file="includes/arm_defaults.xml"/>
   </default>
 
   <asset>
-    <material name="jaka_base_mat" rgba="0.22 0.24 0.28 1" specular="0.5" shininess="0.6"/>
-    <material name="jaka_body_mat" rgba="0.93 0.94 0.96 1" specular="0.45" shininess="0.6"/>
-    <material name="jaka_flange_mat" rgba="0.26 0.29 0.34 1" specular="0.6" shininess="0.7"/>
-
-    <mesh name="link0" file="link0.STL"/>
-    <mesh name="Link1" file="Link1.STL"/>
-    <mesh name="Link2" file="Link2.STL"/>
-    <mesh name="Link3" file="Link3.STL"/>
-    <mesh name="Link4" file="Link4.STL"/>
-    <mesh name="Link5" file="Link5.STL"/>
-    <mesh name="Link6" file="Link6.STL"/>
+    <include file="includes/arm_assets.xml"/>
   </asset>
 
   <worldbody>
@@ -70,7 +51,8 @@
                   <joint name="joint_6" range="-6.28 6.28" actuatorfrcrange="-30.1889 30.1889" damping="0.6"/>
                   <geom class="visual" mesh="Link6" material="jaka_flange_mat"/>
                   <geom class="collision" mesh="Link6"/>
-                  <!-- Tool Center Point (ISO flange center; +Z points outward from flange) -->
+                  <!-- Unified ISO Flange mounting site + bare-arm TCP -->
+                  <site name="flange_site" pos="0 0 0" size="0.006" rgba="0.6 0.6 0.6 0.4"/>
                   <site name="ee_site" pos="0 0 0" size="0.010" rgba="0.95 0.35 0.15 1"/>
                   <camera name="wrist_cam" pos="0 -0.055 -0.015" xyaxes="1 0 0 0 -1 0"/>
                 </body>
@@ -87,12 +69,7 @@
   </contact>
 
   <actuator>
-    <position class="jaka_zu5" name="act_1" joint="joint_1" ctrlrange="-6.28 6.28" kp="600" kv="60"/>
-    <position class="jaka_zu5" name="act_2" joint="joint_2" ctrlrange="-1.48 4.62" kp="950" kv="115"/>
-    <position class="jaka_zu5" name="act_3" joint="joint_3" ctrlrange="-3.05 3.05" kp="550" kv="55"/>
-    <position class="jaka_zu5" name="act_4" joint="joint_4" ctrlrange="-1.48 4.62" kp="200" kv="18"/>
-    <position class="jaka_zu5" name="act_5" joint="joint_5" ctrlrange="-6.28 6.28" kp="180" kv="16"/>
-    <position class="jaka_zu5" name="act_6" joint="joint_6" ctrlrange="-6.28 6.28" kp="120" kv="10"/>
+    <include file="includes/arm_actuators.xml"/>
   </actuator>
 
   <keyframe>

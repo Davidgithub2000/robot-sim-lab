@@ -14,7 +14,9 @@ Simulate a JAKA Zu 5 arm with 6-DOF pose IK and D435-guided grasping with either
 robot-sim-lab/
 ├── models/
 │   ├── jaka_zu5/                 # 节卡 JAKA Zu 5 真实 6 轴协作机械臂原生 MJCF 模型
-│   │   ├── jaka_zu5.xml          # 独立机械臂模型（基座位于世界原点，含真实惯量与 STL 网格）
+│   │   ├── includes/             # 单一真值共享机械臂默认类、网格材质与 6 轴伺服定义
+│   │   ├── tools/                # 独立可插拔末端工具模块（供 MjSpec 动态挂载）
+│   │   ├── jaka_zu5.xml          # 独立机械臂本体模型（基座位于世界原点，统一暴露 flange_site）
 │   │   ├── jaka_zu5_d435_gripper.xml # JAKA Zu 5 + Eye-in-Hand RealSense D435 + 平行二指夹爪
 │   │   ├── jaka_zu5_soft_gripper.xml # JAKA Zu 5 + D435 + 可旋转三指柔性夹爪
 │   │   ├── scene.xml             # JAKA Zu 5 实验室桌面工作台 + 待抓取物块 + 多相机场景
@@ -25,20 +27,24 @@ robot-sim-lab/
 ├── src/
 │   └── robot_sim_lab/
 │       ├── camera.py             # 统一 RGBDCamera 接口、SimRealSenseD435 与真机 HardwareRealSenseD435
-│       ├── controllers.py        # 3D 位置与 6-DOF 完整位姿（位置 + SO(3) 姿态）阻尼最小二乘 IK
-│       ├── env.py                # 通用 6-DOF 机械臂 MuJoCo 物理仿真环境封装
+│       ├── composer.py           # 基于 MuJoCo 4.x MjSpec 的机械臂 + 末端 + 障碍物工位动态拼装器
+│       ├── controllers.py        # 阻尼最小二乘 IK 与带限位/虚拟底面/三维避碰约束的 QP-IK 求解器
+│       ├── env.py                # 通用 6-DOF 机械臂 MuJoCo 物理仿真环境封装（原生支持 MjSpec）
+│       ├── hardware.py           # 统一 JakaRobotDriver 硬件抽象层（SimJakaDriver ↔ 真机 jkrc SDK）
 │       ├── jaka_zu5.py           # JAKA Zu 5 专用仿真环境 JakaZu5Env 与垂直向下法兰姿态工具
 │       ├── jaka_zu5_d435.py      # 两种夹爪共用的腕部相机、手眼变换和定位控制
 │       ├── jaka_zu5_grasp.py     # JAKA Zu 5 视觉抓取环境 JakaZu5GraspEnv（D435 + 二指夹爪）
 │       ├── jaka_zu5_soft_grasp.py # 三指柔性夹爪环境 JakaZu5SoftGraspEnv
 │       └── vision.py             # RGB-D 分割、反投影、球面拟合与物块位姿估计
 ├── examples/
+│   ├── industrial_hal_qp_demo.py # MjSpec 动态工位 + QP-IK 柱状障碍物实时避碰 + Sim-to-Real HAL 示例
 │   ├── grasp_demo.py             # 选择二指（two）或三指（three）
 │   ├── jaka_zu5_soft_grasp_demo.py # 三指抓取与轴向旋转示例
 │   ├── d435_vision_grasp_demo.py # Eye-in-Hand RealSense D435 视觉引导 Pick & Place 示例
 │   ├── jaka_zu5_pose_demo.py     # JAKA Zu 5 保持末端垂直向下的三维圆周轨迹与预抓取悬停示例
 │   └── ik_trajectory_demo.py     # 基础多航点三维位置闭环逆运动学跟踪示例
 ├── tests/
+│   ├── test_industrial_hal_qp.py # MjSpec 零警告拼装、QP-IK 安全底面/避碰与真机 SDK 协议单元测试
 │   ├── test_soft_d435.py         # 三指手眼变换、果心定位、异常深度和端到端抓放
 │   ├── test_jaka_zu5_soft_grasp.py # 三指抓取、旋转及两种夹爪的控制隔离测试
 │   ├── test_d435_vision_grasp.py # D435 相机、手眼坐标变换、4-DOF 视觉估计与闭环抓取测试
@@ -144,7 +150,21 @@ python examples/grasp_demo.py three --randomize --episodes 50 --seed 42 --depth-
 
 示例以仿真果心高度和姿态评估抓取。提升后与旋转后的高度均需超过 180 mm，旋转角与目标相差小于 10°，松开后水平落点偏差小于 25 mm，且果心高度与估计半径相差小于 5 mm。
 
-### 6. 运行全部单元测试 | Run Tests
+### 6. 工业级 `MjSpec` 动态拼装、QP-IK 避碰与真机 JAKA SDK 硬件抽象层 | Industrial HAL & QP-IK
+
+```bash
+# 仿真运行：动态挂载 D435+三指软爪+桌面障碍立柱，经 HAL 执行 QP-IK 实时绕障抓扭与放置
+python3 examples/industrial_hal_qp_demo.py --save-summary outputs/industrial_qp_hal.png
+
+# 真机切换：仅通过参数切换至节卡官方 jkrc SDK + 实体 RealSense D435（高层任务代码零修改）
+python3 examples/industrial_hal_qp_demo.py --real --jaka-ip 192.168.1.100
+```
+
+- **消除重复资产与 `MjSpec` 动态组合（`composer.py`）**：抽离 `models/jaka_zu5/includes/` 公共机械臂参数，支持通过 `compose_jaka_zu5_spec(tool="none"|"parallel"|"soft", obstacles=[...])` 在内存中动态把独立夹爪模块挂载至裸臂 `flange_site` 并注入工位障碍物。
+- **带安全不等式约束的二次规划微分逆运动学（`constrained_qp_pose_ik`）**：无需安装外部重型求解器，纯 NumPy 对偶投影求解器实时强制执行**关节限位缓冲**、**桌面虚拟安全底面（`min_tcp_z`）**以及基于 `mj_geomDistance` 的**三维几何体避碰速度阻尼器（CBF Velocity Damper）**。
+- **仿真/真机统一硬件抽象接口（`hardware.py`）**：上层控制逻辑统一面向 `JakaRobotDriver` 编程，无缝切换 `SimJakaDriver` 与 `HardwareJakaSdkDriver`（内置米/旋转矩阵 ↔ 节卡控制器毫米/外旋 XYZ RPY 双向转换、上下电使能生命周期管理及 `servo_j` 单步安全限幅）。
+
+### 7. 运行全部单元测试 | Run Tests
 
 ```bash
 pytest -v
@@ -152,14 +172,14 @@ pytest -v
 
 ---
 
-## 路线图 | Roadmap
+## 路线图 | Roadmap（聚焦 JAKA Zu 5 工业与柔顺操作落地）
 
 - [x] **6-DOF 通用机械臂基础仿真环境**：MJCF 建模、重力补偿与阻尼最小二乘闭环 IK 控制
 - [x] **接入真实 JAKA Zu 5 协作机械臂模型**：官方 URDF/STL 转原生 MJCF + 6-DOF 完整位姿（位置+姿态）闭环控制
-- [x] **二指平行夹爪集成与物块抓取（Pick & Place）**：在 JAKA Zu 5 末端法兰挂载对称二指平行夹爪，实现桌面物块精准抓取与放置闭环
-- [x] **三指柔性夹爪** 支持 D435 果心定位、包络抓取、提升、轴向旋转与放置
-- [x] **腕部相机与深度视觉仿真（Eye-in-Hand RealSense D435）**：抽象统一 `RGBDCamera` 接口（`SimRealSenseD435` / `HardwareRealSenseD435`），实现手眼坐标变换、深度反投影与 4-DOF 视觉引导抓取
-- [ ] **接入 Unitree G1 人形机器人与 Gymnasium RL 环境**：支持全身姿态控制与强化学习策略训练
+- [x] **二指平行夹爪与可旋转三指多段弹性软体夹爪双末端并存**：支持 `grasp_demo.py two/three` 一键切换
+- [x] **腕部相机与深度视觉仿真（Eye-in-Hand RealSense D435）**：统一 `RGBDCamera` 接口，支持 PCA 4-DOF 抓取与两轮球面拟合果心定位
+- [x] **工业级模块化拼装、约束 QP-IK 与真机 JAKA SDK 硬件抽象层**：`MjSpec` 动态工位组合、`mj_geomDistance` 三维实时避碰及 `SimJakaDriver ↔ HardwareJakaSdkDriver (jkrc)` 统一接口
+- [ ] **真机手眼标定工具链与三指接触力/防损伤恒力夹持闭环**
 
 ---
 

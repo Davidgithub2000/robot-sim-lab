@@ -1,0 +1,55 @@
+<mujoco model="d435_parallel_gripper">
+  <compiler angle="radian" autolimits="true"/>
+
+  <asset>
+    <material name="d435_body_mat" rgba="0.72 0.75 0.79 1" specular="0.6" shininess="0.7"/>
+    <material name="d435_front_mat" rgba="0.07 0.08 0.10 1" specular="0.8" shininess="0.9"/>
+    <material name="d435_lens_mat" rgba="0.12 0.18 0.32 1" specular="0.9" shininess="0.95"/>
+    <material name="gripper_base_mat" rgba="0.18 0.20 0.24 1" specular="0.4" shininess="0.5"/>
+    <material name="gripper_finger_mat" rgba="0.56 0.59 0.64 1" specular="0.5" shininess="0.5"/>
+    <material name="gripper_pad_mat" rgba="0.12 0.13 0.15 1" specular="0.1" shininess="0.2"/>
+  </asset>
+
+  <worldbody>
+    <body name="mount" pos="0 0 0">
+      <site name="grasp_site" pos="0 0 0.115" size="0.008" rgba="0.10 0.90 0.40 0.85"/>
+
+      <!-- Eye-in-Hand RealSense D435 -->
+      <geom name="d435_bracket" type="box" pos="0 -0.036 0.008" size="0.016 0.022 0.005" material="gripper_base_mat" contype="0" conaffinity="0" mass="0.02"/>
+      <geom name="d435_housing" type="box" pos="0 -0.068 0.018" size="0.045 0.0125 0.0125" material="d435_body_mat" contype="0" conaffinity="0" mass="0.072"/>
+      <geom name="d435_front_glass" type="box" pos="0 -0.068 0.0306" size="0.042 0.0105 0.0008" material="d435_front_mat" contype="0" conaffinity="0" density="0"/>
+      <camera name="d435_cam" pos="0 -0.068 0.032" xyaxes="1 0 0 0 -1 0" fovy="58"/>
+
+      <!-- Parallel Two-Finger Gripper -->
+      <body name="gripper_base" pos="0 0 0.025">
+        <inertial pos="0 0 0" mass="0.18" diaginertia="0.0002 0.0002 0.0002"/>
+        <geom name="gripper_base_geom" type="box" size="0.038 0.022 0.025" material="gripper_base_mat"/>
+
+        <body name="left_finger" pos="0 0 0.025">
+          <inertial pos="-0.006 0 0.0425" mass="0.05" diaginertia="0.00004 0.00004 0.00001"/>
+          <joint name="finger_left_joint" type="slide" axis="-1 0 0" range="0.0 0.0425" damping="8.0" armature="0.02"/>
+          <geom name="left_finger_geom" type="box" pos="-0.0075 0 0.0425" size="0.0045 0.014 0.0425" material="gripper_finger_mat"/>
+          <geom name="left_pad_geom" type="box" pos="-0.0015 0 0.065" size="0.0015 0.013 0.020" material="gripper_pad_mat"
+                condim="4" friction="1.8 0.02 0.005" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+        </body>
+
+        <body name="right_finger" pos="0 0 0.025">
+          <inertial pos="0.006 0 0.0425" mass="0.05" diaginertia="0.00004 0.00004 0.00001"/>
+          <joint name="finger_right_joint" type="slide" axis="1 0 0" range="0.0 0.0425" damping="8.0" armature="0.02"/>
+          <geom name="right_finger_geom" type="box" pos="0.0075 0 0.0425" size="0.0045 0.014 0.0425" material="gripper_finger_mat"/>
+          <geom name="right_pad_geom" type="box" pos="0.0015 0 0.065" size="0.0015 0.013 0.020" material="gripper_pad_mat"
+                condim="4" friction="1.8 0.02 0.005" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <equality>
+    <joint joint1="finger_left_joint" joint2="finger_right_joint" polycoef="0 1 0 0 0"/>
+  </equality>
+
+  <actuator>
+    <position name="act_finger_left" joint="finger_left_joint" ctrlrange="0.0 0.0425" kp="350" kv="30" forcerange="-50 50"/>
+    <position name="act_finger_right" joint="finger_right_joint" ctrlrange="0.0 0.0425" kp="350" kv="30" forcerange="-50 50"/>
+  </actuator>
+</mujoco>

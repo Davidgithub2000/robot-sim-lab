@@ -1,0 +1,8 @@
+<mujoco>
+  <position class="jaka_zu5" name="act_1" joint="joint_1" ctrlrange="-6.28 6.28" kp="600" kv="60"/>
+  <position class="jaka_zu5" name="act_2" joint="joint_2" ctrlrange="-1.48 4.62" kp="950" kv="115"/>
+  <position class="jaka_zu5" name="act_3" joint="joint_3" ctrlrange="-3.05 3.05" kp="550" kv="55"/>
+  <position class="jaka_zu5" name="act_4" joint="joint_4" ctrlrange="-1.48 4.62" kp="200" kv="18"/>
+  <position class="jaka_zu5" name="act_5" joint="joint_5" ctrlrange="-6.28 6.28" kp="180" kv="16"/>
+  <position class="jaka_zu5" name="act_6" joint="joint_6" ctrlrange="-6.28 6.28" kp="120" kv="10"/>
+</mujoco>
